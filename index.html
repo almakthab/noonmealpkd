@@ -240,9 +240,9 @@
     <!-- VIEW 2: FINAL ATTENDANCE LINK -->
     <div id="finalAttendanceView" class="hidden">
       <div class="card">
-        <div class="card-title">🔗 Final Attendance & Strength</div>
+        <div class="card-title">🔗 Final Attendance</div>
         <div class="form-group">
-          <label>തീയതി തിരഞ്ഞെടുക്കുക (Select Date - ആ മാസത്തെ എല്ലാ ദിവസങ്ങളും)</label>
+          <label>തീയതി തിരഞ്ഞെടുക്കുക (Select Date - എല്ലാ വർഷത്തെയും എല്ലാ മാസത്തെയും തീയതികൾ)</label>
           <input type="date" id="finalDateSelect" onchange="renderFinalAttendanceDetails()">
         </div>
         <div id="finalDetailsContainer"></div>
@@ -635,20 +635,13 @@
       </tr>`;
     document.getElementById('classStrengthBody').innerHTML = csHtml;
 
-    // Final Attendance Date Input
+    // Final Attendance Date Input - Allow all years, all months, and all dates for everyone
     const dateInput = document.getElementById('finalDateSelect');
     if (!dateInput.value) {
       dateInput.value = activeDate;
     }
-    if (!isAdminUser() && activeDate && activeDate.includes('-')) {
-      const [yyyy, mm] = activeDate.split('-');
-      const lastDay = new Date(Number(yyyy), Number(mm), 0).getDate();
-      dateInput.min = `${yyyy}-${mm}-01`;
-      dateInput.max = `${yyyy}-${mm}-${String(lastDay).padStart(2, '0')}`;
-    } else {
-      dateInput.removeAttribute('min');
-      dateInput.removeAttribute('max');
-    }
+    dateInput.removeAttribute('min');
+    dateInput.removeAttribute('max');
 
     renderFinalAttendanceDetails();
   }
@@ -895,7 +888,7 @@
     const finalStrengthList = (appData && Array.isArray(appData.finalStrengthList)) ? appData.finalStrengthList : [];
     const dateDivMap = attendanceByDate[selectedDate] || {};
 
-    // GUEST VIEW
+    // GUEST (TEACHER) VIEW
     if (!isAdminUser()) {
       document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
       const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
@@ -914,6 +907,18 @@
             </div>
           `;
         } else {
+          const attB = Number(entry.boys) || 0;
+          const attG = Number(entry.girls) || 0;
+          const attT = Number(entry.total) || (attB + attG);
+
+          const milkB = entry.milkBoys !== undefined ? Number(entry.milkBoys) : attB;
+          const milkG = entry.milkGirls !== undefined ? Number(entry.milkGirls) : attG;
+          const milkT = entry.milkTotal !== undefined ? Number(entry.milkTotal) : (milkB + milkG);
+
+          const eggB = entry.eggBoys !== undefined ? Number(entry.eggBoys) : attB;
+          const eggG = entry.eggGirls !== undefined ? Number(entry.eggGirls) : attG;
+          const eggT = entry.eggTotal !== undefined ? Number(entry.eggTotal) : (eggB + eggG);
+
           html += `
             <table>
               <thead>
@@ -933,14 +938,26 @@
                   <td><strong>${clsInfo.total}</strong></td>
                 </tr>` : ''}
                 <tr style="background:#e8f5e9;">
-                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#1b5e20;">Final Attendance</td>
-                  <td>${entry.boys}</td>
-                  <td>${entry.girls}</td>
-                  <td style="font-weight:700; color:#1b5e20;">${entry.total}</td>
+                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#1b5e20;">Final Attendance (Noonmeal)</td>
+                  <td>${attB}</td>
+                  <td>${attG}</td>
+                  <td style="font-weight:700; color:#1b5e20;">${attT}</td>
+                </tr>
+                <tr>
+                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#0277bd;">Milk</td>
+                  <td>${milkB}</td>
+                  <td>${milkG}</td>
+                  <td style="font-weight:700; color:#0277bd;">${milkT}</td>
+                </tr>
+                <tr style="background:#fff8e1;">
+                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#e65100;">Egg</td>
+                  <td>${eggB}</td>
+                  <td>${eggG}</td>
+                  <td style="font-weight:700; color:#e65100;">${eggT}</td>
                 </tr>
               </tbody>
             </table>
-            ${entry.submittedBy ? `<div style="font-size:0.78rem; color:#666; margin-top:6px; text-align:right;">Submitted by: ${entry.submittedBy}</div>` : ''}
+            ${entry.submittedBy ? `<div style="font-size:0.78rem; color:#666; margin:6px 0 14px; text-align:right;">Submitted by: ${entry.submittedBy}</div>` : ''}
           `;
         }
       });
