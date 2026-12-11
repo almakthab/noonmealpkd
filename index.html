@@ -669,7 +669,7 @@
                 <option value="Egg">Egg</option>
                 <option value="Gas">Gas</option>
                 <option value="Transportation">Transportation</option>
-                <option value="Loading & Uploading">Loading & Uploading</option>
+                <option value="Loading & Unloading">Loading & Unloading</option>
                 <option value="Others">Others</option>
               </select>
             </div>
@@ -2055,10 +2055,10 @@
       if (!isAdminUser() && appData && appData.isEditDisabled) {
         boysInput.readOnly = true; girlsInput.readOnly = true; submitBtn.disabled = true; submitBtn.innerText = 'Edit Disabled';
       } else {
-        boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'ഹാജർ അപ്ഡേറ്റ് ചെയ്യുക';
+        boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Update Attendance';
       }
     } else {
-      boysInput.value = ''; girlsInput.value = ''; boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'ഹാജർ സേവ് ചെയ്യുക';
+      boysInput.value = ''; girlsInput.value = ''; boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Save Attendance';
     }
     calcEntryTotal();
   }
