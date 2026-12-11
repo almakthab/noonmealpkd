@@ -162,6 +162,14 @@
       display: inline-block; min-width: 26px; padding: 2px 7px; border-radius: 6px;
       background: #e0f2f1; color: #004d40; font-weight: 700; font-size: 0.82rem;
     }
+    .status-pill-done {
+      display: inline-block; background: #e8f5e9; color: #1b5e20;
+      padding: 2px 8px; border-radius: 10px; font-size: 0.74rem; font-weight: 700;
+    }
+    .status-pill-pending {
+      display: inline-block; background: #ffebee; color: #c62828;
+      padding: 2px 8px; border-radius: 10px; font-size: 0.74rem; font-weight: 700;
+    }
     .lock-banner {
       background: #ffebee; color: #b71c1c; border: 1px solid #ffcdd2;
       padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 8px; font-weight: 600;
@@ -279,6 +287,27 @@
         <button type="button" class="btn" id="submitAttendanceBtn" onclick="submitAttendance()">ഹാജർ സേവ് ചെയ്യുക</button>
       </div>
 
+      <!-- ADMIN ONLY: DIVISION-WISE ATTENDANCE TABLE -->
+      <div class="card hidden" id="adminDivisionTableCard">
+        <div class="card-title">
+          <span>📋 Division-wise Attendance (ഇന്നത്തെ ക്ലാസ് തിരിച്ചുള്ള ഹാജർ)</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Division</th>
+                <th>Boys</th>
+                <th>Girls</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminDivisionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- ADMIN ONLY: TOTAL SUMMARY CARD + CLASS CHECKBOX WHATSAPP SHARE -->
       <div class="card hidden" id="adminTodaySummaryCard">
         <div class="card-title">ഇന്നത്തെ ആകെ ഹാജർ (Submitted Divisions)</div>
@@ -335,17 +364,19 @@
         </div>
         <div id="finalDetailsContainer"></div>
 
-        <!-- WHATSAPP SHARE WITH CLASS 5, 6, 7, 8 CHECKBOXES -->
+        <!-- WHATSAPP SHARE: CLASS CHECKBOXES SHOWN ONLY FOR ADMIN, HIDDEN FOR TEACHER -->
         <div class="wa-share-box">
-          <div class="wa-share-title">📲 WhatsApp ഷെയർ ചെയ്യേണ്ട ക്ലാസ്സുകൾ തിരഞ്ഞെടുക്കുക:</div>
-          <div class="wa-class-checks">
-            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="5" checked> Class 5</label>
-            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="6" checked> Class 6</label>
-            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="7" checked> Class 7</label>
-            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="8" checked> Class 8</label>
+          <div id="adminFinalWaChecksGroup">
+            <div class="wa-share-title">📲 WhatsApp ഷെയർ ചെയ്യേണ്ട ക്ലാസ്സുകൾ തിരഞ്ഞെടുക്കുക:</div>
+            <div class="wa-class-checks">
+              <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="5" checked> Class 5</label>
+              <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="6" checked> Class 6</label>
+              <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="7" checked> Class 7</label>
+              <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="8" checked> Class 8</label>
+            </div>
           </div>
-          <button type="button" class="btn btn-whatsapp" onclick="shareWhatsAppReport('selected')">
-            📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക
+          <button type="button" class="btn btn-whatsapp" id="finalWaShareBtn" onclick="shareWhatsAppReport('selected')">
+            📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക
           </button>
         </div>
       </div>
@@ -412,7 +443,7 @@
           📋 Copy All Divisions to Final_Strength Sheet (ഒറ്റ ക്ലിക്കിൽ കോപ്പി ചെയ്യുക)
         </button>
 
-        <!-- CLASS 5, 6, 7, 8 NOONMEAL / MILK / EGG TABLES -->
+        <!-- CLASS 5, 6, 7, 8 NOONMEAL (C,D,E) / MILK (G,H,I) / EGG (K,L,M) TABLES FROM FINAL_STRENGTH -->
         <div id="adminClass5to8Tables"></div>
 
         <div class="section-box" style="margin-top:14px;">
@@ -486,6 +517,11 @@
 
   function isAdminUser() {
     return currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin';
+  }
+
+  function toNum(val) {
+    const n = Number(val);
+    return isNaN(n) ? 0 : n;
   }
 
   async function callApi(action, payload = {}) {
@@ -608,13 +644,19 @@
         if (isAdminUser()) {
           document.getElementById('adminNavPill').classList.remove('hidden');
           document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
+          document.getElementById('adminDivisionTableCard').classList.remove('hidden');
           document.getElementById('adminTodaySummaryCard').classList.remove('hidden');
           document.getElementById('guestDivisionListCard').classList.add('hidden');
+          document.getElementById('adminFinalWaChecksGroup').classList.remove('hidden');
+          document.getElementById('finalWaShareBtn').innerText = '📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക';
         } else {
           document.getElementById('adminNavPill').classList.add('hidden');
           document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+          document.getElementById('adminDivisionTableCard').classList.add('hidden');
           document.getElementById('adminTodaySummaryCard').classList.add('hidden');
           document.getElementById('guestDivisionListCard').classList.remove('hidden');
+          document.getElementById('adminFinalWaChecksGroup').classList.add('hidden');
+          document.getElementById('finalWaShareBtn').innerText = '📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക';
         }
         await loadDashboard();
       } else {
@@ -684,8 +726,10 @@
     document.getElementById('loginSection').classList.remove('hidden');
     document.getElementById('adminNavPill').classList.add('hidden');
     document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+    document.getElementById('adminDivisionTableCard').classList.add('hidden');
     document.getElementById('adminTodaySummaryCard').classList.add('hidden');
     document.getElementById('guestDivisionListCard').classList.add('hidden');
+    document.getElementById('adminFinalWaChecksGroup').classList.remove('hidden');
     document.getElementById('mobileInput').value = '';
     document.getElementById('adminPasswordInput').value = '';
     document.getElementById('loginError').innerText = '';
@@ -727,17 +771,10 @@
     return isoDate;
   }
 
+  // WHATSAPP SHARE FUNCTION
   function shareWhatsAppReport(mode) {
     if (!appData) {
       alert('ഡാറ്റ ലോഡ് ആയിട്ടില്ല.');
-      return;
-    }
-
-    const selectorClass = (mode === 'selected') ? '.wa-cls-selected:checked' : '.wa-cls-today:checked';
-    const selectedClasses = Array.from(document.querySelectorAll(selectorClass)).map(cb => cb.value);
-
-    if (selectedClasses.length === 0) {
-      alert('ദയവായി WhatsApp വഴി ഷെയർ ചെയ്യേണ്ട ഒന്നോ അതിലധികമോ ക്ലാസ്സുകൾ (Class 5, 6, 7, 8) തിരഞ്ഞെടുക്കുക.');
       return;
     }
 
@@ -748,9 +785,78 @@
     const formattedDate = formatDateDDMMYYYY(targetDate);
     const attendanceByDate = appData.attendanceByDate || {};
     const finalByDateDiv = appData.finalByDateDiv || {};
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
 
     const dateDivMap = attendanceByDate[targetDate] || {};
     const dateFinalMap = finalByDateDiv[targetDate] || {};
+
+    // TEACHER LOGIN: Share assigned division attendance without class checkboxes
+    if (!isAdminUser()) {
+      const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
+      const targetDivs = (assignedDiv && assignedDiv !== 'ALL')
+        ? [assignedDiv]
+        : classStrength.map(c => c.division);
+
+      let msg = `🍛 *NOONMEAL ATTENDANCE*\n`;
+      msg += `📅 *Date:* ${formattedDate}\n`;
+      msg += `------------------------\n`;
+
+      let hasTeacherData = false;
+      targetDivs.forEach(div => {
+        const finalRec = dateFinalMap[div];
+        const dailyRec = dateDivMap[div];
+        const clsInfo = classStrength.find(c => c.division === div);
+
+        if (finalRec) {
+          hasTeacherData = true;
+          const mBoys = toNum(finalRec.milkBoys);
+          const mGirls = toNum(finalRec.milkGirls);
+          const mTot = toNum(finalRec.milkTotal) || (mBoys + mGirls);
+          const eBoys = toNum(finalRec.eggBoys);
+          const eGirls = toNum(finalRec.eggGirls);
+          const eTot = toNum(finalRec.eggTotal) || (eBoys + eGirls);
+
+          msg += `*Class ${div}*\n`;
+          if (clsInfo) {
+            msg += `Roll: B: ${clsInfo.boys} | G: ${clsInfo.girls} | Tot: ${clsInfo.total}\n`;
+          }
+          msg += `Noonmeal: B: ${toNum(finalRec.nmBoys)} | G: ${toNum(finalRec.nmGirls)} | *Tot: ${toNum(finalRec.nmTotal) || (toNum(finalRec.nmBoys) + toNum(finalRec.nmGirls))}*\n`;
+          if (mTot > 0 || finalRec.milkNumber) {
+            msg += `Milk${finalRec.milkNumber ? ' (' + finalRec.milkNumber + ')' : ''}: B: ${mBoys} | G: ${mGirls} | Tot: ${mTot}\n`;
+          }
+          if (eTot > 0 || finalRec.eggNumber) {
+            msg += `Egg${finalRec.eggNumber ? ' (' + finalRec.eggNumber + ')' : ''}: B: ${eBoys} | G: ${eGirls} | Tot: ${eTot}\n`;
+          }
+          msg += `------------------------\n`;
+        } else if (dailyRec) {
+          hasTeacherData = true;
+          msg += `*Class ${div}*\n`;
+          if (clsInfo) {
+            msg += `Roll: B: ${clsInfo.boys} | G: ${clsInfo.girls} | Tot: ${clsInfo.total}\n`;
+          }
+          msg += `Present: Boys: ${dailyRec.boys} | Girls: ${dailyRec.girls} | *Total: ${dailyRec.total}*\n`;
+          msg += `------------------------\n`;
+        }
+      });
+
+      if (!hasTeacherData) {
+        alert('ഈ തീയതിയിൽ നിങ്ങളുടെ ക്ലാസ്സിന്റെ ഹാജർ വിവരങ്ങൾ രേഖപ്പെടുത്തിയിട്ടില്ല.');
+        return;
+      }
+
+      const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg.trim())}`;
+      window.open(whatsappUrl, '_blank');
+      return;
+    }
+
+    // ADMIN LOGIN: Share selected classes (Class 5, 6, 7, 8)
+    const selectorClass = (mode === 'selected') ? '.wa-cls-selected:checked' : '.wa-cls-today:checked';
+    const selectedClasses = Array.from(document.querySelectorAll(selectorClass)).map(cb => cb.value);
+
+    if (selectedClasses.length === 0) {
+      alert('ദയവായി WhatsApp വഴി ഷെയർ ചെയ്യേണ്ട ഒന്നോ അതിലധികമോ ക്ലാസ്സുകൾ (Class 5, 6, 7, 8) തിരഞ്ഞെടുക്കുക.');
+      return;
+    }
 
     let msg = `🍛 *NOONMEAL ATTENDANCE*\n`;
     msg += `📅 *Date:* ${formattedDate}\n`;
@@ -773,12 +879,12 @@
         const cleanDiv = String(divName).trim();
         if (cleanDiv.startsWith(clsNum)) {
           if (dateFinalMap[divName]) {
-            cBoys += Number(dateFinalMap[divName].nmBoys) || 0;
-            cGirls += Number(dateFinalMap[divName].nmGirls) || 0;
+            cBoys += toNum(dateFinalMap[divName].nmBoys);
+            cGirls += toNum(dateFinalMap[divName].nmGirls);
             hasAnyData = true;
           } else if (dateDivMap[divName]) {
-            cBoys += Number(dateDivMap[divName].boys) || 0;
-            cGirls += Number(dateDivMap[divName].girls) || 0;
+            cBoys += toNum(dateDivMap[divName].boys);
+            cGirls += toNum(dateDivMap[divName].girls);
             hasAnyData = true;
           }
         }
@@ -803,6 +909,58 @@
     const encodedText = encodeURIComponent(msg);
     const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
     window.open(whatsappUrl, '_blank');
+  }
+
+  // ADMIN DIVISION-WISE ATTENDANCE TABLE IN ATTENDANCE ENTRY VIEW
+  function renderAdminDivisionTable() {
+    if (!isAdminUser() || !appData) return;
+
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
+    const submittedMap = appData.submittedMap || {};
+    const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+
+    let tbodyHtml = '';
+    let totB = 0, totG = 0, totAll = 0;
+
+    sortedCS.forEach(cls => {
+      const div = cls.division;
+      const saved = submittedMap[div];
+      const bVal = saved ? toNum(saved.boys) : 0;
+      const gVal = saved ? toNum(saved.girls) : 0;
+      const tVal = saved ? (toNum(saved.total) || (bVal + gVal)) : 0;
+
+      if (saved) {
+        totB += bVal;
+        totG += gVal;
+        totAll += tVal;
+      }
+
+      const statusHtml = saved
+        ? `<span class="status-pill-done">✅ Saved</span>`
+        : `<span class="status-pill-pending">⏳ Pending</span>`;
+
+      tbodyHtml += `
+        <tr style="${saved ? 'background:#f1f8e9;' : ''}">
+          <td><strong>${div}</strong></td>
+          <td>${saved ? bVal : '-'}</td>
+          <td>${saved ? gVal : '-'}</td>
+          <td><strong>${saved ? tVal : '-'}</strong></td>
+          <td>${statusHtml}</td>
+        </tr>
+      `;
+    });
+
+    tbodyHtml += `
+      <tr style="background:#cde8e1; font-weight:700;">
+        <td>Total</td>
+        <td>${totB}</td>
+        <td>${totG}</td>
+        <td>${totAll}</td>
+        <td>${Object.keys(submittedMap).length}/${sortedCS.length}</td>
+      </tr>
+    `;
+
+    document.getElementById('adminDivisionTableBody').innerHTML = tbodyHtml;
   }
 
   function renderGuestDivisionTable() {
@@ -912,6 +1070,7 @@
     onDivisionChange(false);
 
     if (isAdminUser()) {
+      renderAdminDivisionTable();
       document.getElementById('sumBoys').innerText = todaySummary.boys || 0;
       document.getElementById('sumGirls').innerText = todaySummary.girls || 0;
       document.getElementById('sumTotal').innerText = todaySummary.total || 0;
@@ -946,9 +1105,9 @@
     let csHtml = '';
     let totB = 0, totG = 0, totAll = 0;
     sortedCS.forEach(r => {
-      totB += Number(r.boys) || 0;
-      totG += Number(r.girls) || 0;
-      totAll += Number(r.total) || 0;
+      totB += toNum(r.boys);
+      totG += toNum(r.girls);
+      totAll += toNum(r.total);
       const teacherName = r.teacher || r.classTeacher || r.teacherName || '-';
       csHtml += `
         <tr>
@@ -979,24 +1138,57 @@
     renderFinalAttendanceDetails();
   }
 
-  function buildClass5to8Table(title, headerBg, rowHighlightBg, dateDivMap) {
+  // BUILD CLASS 5, 6, 7, 8 & TOTAL SUMMARY TABLE STRICTLY FROM FINAL_STRENGTH COLUMNS:
+  // type = 'nm'   -> Cols C (nmBoys), D (nmGirls), E (nmTotal)
+  // type = 'milk' -> Cols G (milkBoys), H (milkGirls), I (milkTotal)
+  // type = 'egg'  -> Cols K (eggBoys), L (eggGirls), M (eggTotal)
+  function buildFinalClass5to8Table(title, headerBg, rowHighlightBg, dateFinalMap, type) {
     const classes = ['5', '6', '7', '8'];
-    let sumB = 0, sumG = 0;
+    let sumB = 0, sumG = 0, sumT = 0;
     let rowsHtml = '';
+
+    const divEntries = Object.entries(dateFinalMap || {}).filter(([divName]) => String(divName).trim() !== 'ALL');
+    const allRec = (dateFinalMap && dateFinalMap['ALL']) ? dateFinalMap['ALL'] : null;
+
+    function getFields(rec) {
+      if (!rec) return { b: 0, g: 0, t: 0 };
+      if (type === 'nm') {
+        const b = toNum(rec.nmBoys);
+        const g = toNum(rec.nmGirls);
+        const t = (rec.nmTotal !== undefined && rec.nmTotal !== '' && rec.nmTotal !== null) ? toNum(rec.nmTotal) : (b + g);
+        return { b, g, t };
+      } else if (type === 'milk') {
+        const b = toNum(rec.milkBoys);
+        const g = toNum(rec.milkGirls);
+        const t = (rec.milkTotal !== undefined && rec.milkTotal !== '' && rec.milkTotal !== null) ? toNum(rec.milkTotal) : (b + g);
+        return { b, g, t };
+      } else {
+        const b = toNum(rec.eggBoys);
+        const g = toNum(rec.eggGirls);
+        const t = (rec.eggTotal !== undefined && rec.eggTotal !== '' && rec.eggTotal !== null) ? toNum(rec.eggTotal) : (b + g);
+        return { b, g, t };
+      }
+    }
 
     classes.forEach(clsNum => {
       let cBoys = 0;
       let cGirls = 0;
-      Object.entries(dateDivMap || {}).forEach(([divName, val]) => {
+      let cTot = 0;
+
+      divEntries.forEach(([divName, rec]) => {
         const cleanDiv = String(divName).trim();
         if (cleanDiv.startsWith(clsNum)) {
-          cBoys += Number(val.boys) || 0;
-          cGirls += Number(val.girls) || 0;
+          const vals = getFields(rec);
+          cBoys += vals.b;
+          cGirls += vals.g;
+          cTot += vals.t;
         }
       });
-      const cTot = cBoys + cGirls;
+
       sumB += cBoys;
       sumG += cGirls;
+      sumT += cTot;
+
       rowsHtml += `
         <tr>
           <td style="font-weight:700;">Class ${clsNum}</td>
@@ -1007,7 +1199,14 @@
       `;
     });
 
-    const grandTot = sumB + sumG;
+    // If division-wise rows don't exist in Final_Strength for this date, fallback to 'ALL' row totals from Final_Strength
+    if (divEntries.length === 0 && allRec) {
+      const allVals = getFields(allRec);
+      sumB = allVals.b;
+      sumG = allVals.g;
+      sumT = allVals.t;
+    }
+
     return `
       <div class="sub-heading">${title}</div>
       <table>
@@ -1025,7 +1224,7 @@
             <td>Total (5–8)</td>
             <td>${sumB}</td>
             <td>${sumG}</td>
-            <td>${grandTot}</td>
+            <td>${sumT}</td>
           </tr>
         </tbody>
       </table>
@@ -1033,12 +1232,13 @@
   }
 
   function renderAdminClass5to8Tables(selDate) {
-    const attendanceByDate = (appData && appData.attendanceByDate) || {};
-    const dateDivMap = attendanceByDate[selDate] || {};
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    const dateFinalMap = finalByDateDiv[selDate] || {};
+
     const html =
-      buildClass5to8Table(`1. Total Noonmeal Attendance (Class 5, 6, 7, 8) - ${selDate}`, '#006b5e', '#d9efe9', dateDivMap) +
-      buildClass5to8Table(`2. Milk - Total Noonmeal Attendance (Class 5, 6, 7, 8) - ${selDate}`, '#0277bd', '#e1f5fe', dateDivMap) +
-      buildClass5to8Table(`3. Egg - Total Egg Attendance (Class 5, 6, 7, 8) - ${selDate}`, '#e65100', '#fff3e0', dateDivMap);
+      buildFinalClass5to8Table(`1. Total Noonmeal Attendance (Class 5, 6, 7, 8) [Final_Strength C, D, E] - ${selDate}`, '#006b5e', '#d9efe9', dateFinalMap, 'nm') +
+      buildFinalClass5to8Table(`2. Milk Attendance (Class 5, 6, 7, 8) [Final_Strength G, H, I] - ${selDate}`, '#0277bd', '#e1f5fe', dateFinalMap, 'milk') +
+      buildFinalClass5to8Table(`3. Egg Attendance (Class 5, 6, 7, 8) [Final_Strength K, L, M] - ${selDate}`, '#e65100', '#fff3e0', dateFinalMap, 'egg');
 
     document.getElementById('adminClass5to8Tables').innerHTML = html;
   }
@@ -1048,6 +1248,7 @@
     const attendanceByDate = (appData && appData.attendanceByDate) || {};
     const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
     const dateDivMap = attendanceByDate[selDate] || {};
+    const dateFinalMap = finalByDateDiv[selDate] || {};
 
     renderAdminClass5to8Tables(selDate);
 
@@ -1055,24 +1256,26 @@
     Object.entries(dateDivMap).forEach(([divName, v]) => {
       const cleanDiv = String(divName).trim();
       if (/^[5678]/.test(cleanDiv)) {
-        sum5to8B += Number(v.boys) || 0;
-        sum5to8G += Number(v.girls) || 0;
+        sum5to8B += toNum(v.boys);
+        sum5to8G += toNum(v.girls);
       }
     });
 
     let sumAllB = 0, sumAllG = 0;
     Object.values(dateDivMap).forEach(v => {
-      sumAllB += Number(v.boys) || 0;
-      sumAllG += Number(v.girls) || 0;
+      sumAllB += toNum(v.boys);
+      sumAllG += toNum(v.girls);
     });
 
     document.getElementById('admAttBoys').value = sumAllB;
     document.getElementById('admAttGirls').value = sumAllG;
     document.getElementById('admAttTotal').value = sumAllB + sumAllG;
 
-    const existingFinal = (finalByDateDiv[selDate] && finalByDateDiv[selDate]['ALL'])
-      ? finalByDateDiv[selDate]['ALL']
-      : null;
+    // Aggregate Final_Strength division rows (if present) or 'ALL' row
+    const divRecs = Object.entries(dateFinalMap)
+      .filter(([k]) => String(k).trim() !== 'ALL')
+      .map(([, v]) => v);
+    const existingFinal = dateFinalMap['ALL'] || null;
 
     if (existingFinal) {
       document.getElementById('admNmBoys').value = existingFinal.nmBoys;
@@ -1083,6 +1286,27 @@
       document.getElementById('admEggNumber').value = existingFinal.eggNumber || '';
       document.getElementById('admEggBoys').value = existingFinal.eggBoys;
       document.getElementById('admEggGirls').value = existingFinal.eggGirls;
+    } else if (divRecs.length > 0) {
+      let fnmB = 0, fnmG = 0, fmkB = 0, fmkG = 0, fegB = 0, fegG = 0;
+      let mkNum = '', egNum = '';
+      divRecs.forEach(r => {
+        fnmB += toNum(r.nmBoys);
+        fnmG += toNum(r.nmGirls);
+        fmkB += toNum(r.milkBoys);
+        fmkG += toNum(r.milkGirls);
+        fegB += toNum(r.eggBoys);
+        fegG += toNum(r.eggGirls);
+        if (!mkNum && r.milkNumber) mkNum = r.milkNumber;
+        if (!egNum && r.eggNumber) egNum = r.eggNumber;
+      });
+      document.getElementById('admNmBoys').value = fnmB || '';
+      document.getElementById('admNmGirls').value = fnmG || '';
+      document.getElementById('admMilkNumber').value = mkNum;
+      document.getElementById('admMilkBoys').value = fmkB || '';
+      document.getElementById('admMilkGirls').value = fmkG || '';
+      document.getElementById('admEggNumber').value = egNum;
+      document.getElementById('admEggBoys').value = fegB || '';
+      document.getElementById('admEggGirls').value = fegG || '';
     } else {
       document.getElementById('admNmBoys').value = sum5to8B || '';
       document.getElementById('admNmGirls').value = sum5to8G || '';
@@ -1191,8 +1415,8 @@
 
     let alertMsg = '';
     if (strengthObj) {
-      const maxB = Number(strengthObj.boys) || 0;
-      const maxG = Number(strengthObj.girls) || 0;
+      const maxB = toNum(strengthObj.boys);
+      const maxG = toNum(strengthObj.girls);
 
       if (field === 'boys' && boysEl.value !== '' && Number(boysEl.value) > maxB) {
         boysEl.value = maxB;
@@ -1209,18 +1433,18 @@
   }
 
   function calcEntryTotal() {
-    const b = Number(document.getElementById('boysInput').value) || 0;
-    const g = Number(document.getElementById('girlsInput').value) || 0;
+    const b = toNum(document.getElementById('boysInput').value);
+    const g = toNum(document.getElementById('girlsInput').value);
     document.getElementById('totalEntryDisplay').value = b + g;
   }
 
   function calcAdminTotals() {
     document.getElementById('admNmTotal').value =
-      (Number(document.getElementById('admNmBoys').value) || 0) + (Number(document.getElementById('admNmGirls').value) || 0);
+      toNum(document.getElementById('admNmBoys').value) + toNum(document.getElementById('admNmGirls').value);
     document.getElementById('admMilkTotal').value =
-      (Number(document.getElementById('admMilkBoys').value) || 0) + (Number(document.getElementById('admMilkGirls').value) || 0);
+      toNum(document.getElementById('admMilkBoys').value) + toNum(document.getElementById('admMilkGirls').value);
     document.getElementById('admEggTotal').value =
-      (Number(document.getElementById('admEggBoys').value) || 0) + (Number(document.getElementById('admEggGirls').value) || 0);
+      toNum(document.getElementById('admEggBoys').value) + toNum(document.getElementById('admEggGirls').value);
   }
 
   async function submitAttendance() {
@@ -1295,7 +1519,29 @@
     }
   }
 
+  // READS STRICTLY FROM FINAL_STRENGTH COLUMNS:
+  // Noonmeal -> Col C (nmBoys), Col D (nmGirls), Col E (nmTotal)
+  // Milk     -> Col F (milkNumber), Col G (milkBoys), Col H (milkGirls), Col I (milkTotal)
+  // Egg      -> Col J (eggNumber), Col K (eggBoys), Col L (eggGirls), Col M (eggTotal)
   function renderFinalStrengthTableHtml(title, clsInfo, rec) {
+    const nmB = toNum(rec.nmBoys);
+    const nmG = toNum(rec.nmGirls);
+    const nmT = (rec.nmTotal !== undefined && rec.nmTotal !== '' && rec.nmTotal !== null)
+      ? toNum(rec.nmTotal)
+      : (nmB + nmG);
+
+    const milkB = toNum(rec.milkBoys);
+    const milkG = toNum(rec.milkGirls);
+    const milkT = (rec.milkTotal !== undefined && rec.milkTotal !== '' && rec.milkTotal !== null)
+      ? toNum(rec.milkTotal)
+      : (milkB + milkG);
+
+    const eggB = toNum(rec.eggBoys);
+    const eggG = toNum(rec.eggGirls);
+    const eggT = (rec.eggTotal !== undefined && rec.eggTotal !== '' && rec.eggTotal !== null)
+      ? toNum(rec.eggTotal)
+      : (eggB + eggG);
+
     const milkNumDisplay = (rec.milkNumber !== undefined && rec.milkNumber !== null && String(rec.milkNumber).trim() !== '')
       ? `<span class="num-pill">${rec.milkNumber}</span>`
       : '-';
@@ -1324,25 +1570,25 @@
             <td><strong>${clsInfo.total}</strong></td>
           </tr>` : ''}
           <tr style="background:#e8f5e9;">
-            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Noonmeal Attendance</td>
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Noonmeal Attendance <small style="font-weight:400;">(C, D, E)</small></td>
             <td>-</td>
-            <td>${rec.nmBoys}</td>
-            <td>${rec.nmGirls}</td>
-            <td style="font-weight:700; color:#1b5e20;">${rec.nmTotal}</td>
+            <td>${nmB}</td>
+            <td>${nmG}</td>
+            <td style="font-weight:700; color:#1b5e20;">${nmT}</td>
           </tr>
           <tr>
-            <td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td>
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance <small style="font-weight:400;">(G, H, I)</small></td>
             <td>${milkNumDisplay}</td>
-            <td>${rec.milkBoys}</td>
-            <td>${rec.milkGirls}</td>
-            <td style="font-weight:700; color:#0277bd;">${rec.milkTotal}</td>
+            <td>${milkB}</td>
+            <td>${milkG}</td>
+            <td style="font-weight:700; color:#0277bd;">${milkT}</td>
           </tr>
           <tr style="background:#fff8e1;">
-            <td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Egg Attendance</td>
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Egg Attendance <small style="font-weight:400;">(K, L, M)</small></td>
             <td>${eggNumDisplay}</td>
-            <td>${rec.eggBoys}</td>
-            <td>${rec.eggGirls}</td>
-            <td style="font-weight:700; color:#e65100;">${rec.eggTotal}</td>
+            <td>${eggB}</td>
+            <td>${eggG}</td>
+            <td style="font-weight:700; color:#e65100;">${eggT}</td>
           </tr>
         </tbody>
       </table>
@@ -1396,9 +1642,10 @@
       let adminHtml = '';
       const orderedRecs = [];
       if (dateFinalMap['ALL']) orderedRecs.push(dateFinalMap['ALL']);
-      allDateRecs.forEach(r => {
-        if ((r.division || 'ALL') !== 'ALL') orderedRecs.push(r);
-      });
+      const divRecs = allDateRecs
+        .filter(r => (r.division || 'ALL') !== 'ALL')
+        .sort((a, b) => compareClassDivision(a.division, b.division));
+      orderedRecs.push(...divRecs);
 
       orderedRecs.forEach(rec => {
         const label = (rec.division && rec.division !== 'ALL')
@@ -1406,6 +1653,33 @@
           : `Final Strength Summary (${selectedDate})`;
         adminHtml += renderFinalStrengthTableHtml(label, null, rec);
       });
+
+      if (!dateFinalMap['ALL'] && divRecs.length > 0) {
+        let totNmB = 0, totNmG = 0, totNmT = 0;
+        let totMilkB = 0, totMilkG = 0, totMilkT = 0;
+        let totEggB = 0, totEggG = 0, totEggT = 0;
+
+        divRecs.forEach(r => {
+          const nb = toNum(r.nmBoys), ng = toNum(r.nmGirls);
+          totNmB += nb; totNmG += ng;
+          totNmT += (r.nmTotal !== undefined && r.nmTotal !== '' && r.nmTotal !== null) ? toNum(r.nmTotal) : (nb + ng);
+
+          const mb = toNum(r.milkBoys), mg = toNum(r.milkGirls);
+          totMilkB += mb; totMilkG += mg;
+          totMilkT += (r.milkTotal !== undefined && r.milkTotal !== '' && r.milkTotal !== null) ? toNum(r.milkTotal) : (mb + mg);
+
+          const eb = toNum(r.eggBoys), eg = toNum(r.eggGirls);
+          totEggB += eb; totEggG += eg;
+          totEggT += (r.eggTotal !== undefined && r.eggTotal !== '' && r.eggTotal !== null) ? toNum(r.eggTotal) : (eb + eg);
+        });
+
+        adminHtml = renderFinalStrengthTableHtml(`Total Summary - Final_Strength (${selectedDate})`, null, {
+          nmBoys: totNmB, nmGirls: totNmG, nmTotal: totNmT,
+          milkBoys: totMilkB, milkGirls: totMilkG, milkTotal: totMilkT,
+          eggBoys: totEggB, eggGirls: totEggG, eggTotal: totEggT
+        }) + adminHtml;
+      }
+
       container.innerHTML = adminHtml;
     }
 
@@ -1423,8 +1697,8 @@
       const tVal = sourceEntry ? (finalEntry ? finalEntry.nmTotal : dailyEntry.total) : 0;
 
       if (sourceEntry) {
-        sumB += Number(bVal) || 0;
-        sumG += Number(gVal) || 0;
+        sumB += toNum(bVal);
+        sumG += toNum(gVal);
       }
 
       const statusBadge = finalEntry
@@ -1473,8 +1747,8 @@
 
   function recalcDivisionRow(inputEl, field) {
     const card = inputEl.closest('.div-row-card');
-    const maxB = Number(card.getAttribute('data-max-boys')) || 0;
-    const maxG = Number(card.getAttribute('data-max-girls')) || 0;
+    const maxB = toNum(card.getAttribute('data-max-boys'));
+    const maxG = toNum(card.getAttribute('data-max-girls'));
     const bEl = card.querySelector('.bulk-boys');
     const gEl = card.querySelector('.bulk-girls');
 
@@ -1483,14 +1757,14 @@
     if (field === 'boys' && bEl.value !== '' && Number(bEl.value) > maxB) bEl.value = maxB;
     if (field === 'girls' && gEl.value !== '' && Number(gEl.value) > maxG) gEl.value = maxG;
 
-    const b = Number(bEl.value) || 0;
-    const g = Number(gEl.value) || 0;
+    const b = toNum(bEl.value);
+    const g = toNum(gEl.value);
     card.querySelector('.bulk-total').value = b + g;
 
     let totalB = 0, totalG = 0;
     document.querySelectorAll('.div-row-card').forEach(c => {
-      totalB += Number(c.querySelector('.bulk-boys').value) || 0;
-      totalG += Number(c.querySelector('.bulk-girls').value) || 0;
+      totalB += toNum(c.querySelector('.bulk-boys').value);
+      totalG += toNum(c.querySelector('.bulk-girls').value);
     });
     document.getElementById('bulkSumBoys').innerText = totalB;
     document.getElementById('bulkSumGirls').innerText = totalG;
@@ -1514,8 +1788,8 @@
       const res = await callApi('saveDivisionNoonmealFinal', {
         date: selectedDate,
         division: div,
-        nmBoys: Number(bStr) || 0,
-        nmGirls: Number(gStr) || 0,
+        nmBoys: toNum(bStr),
+        nmGirls: toNum(gStr),
         userName: currentUser.name
       });
       alert(res.message);
@@ -1538,8 +1812,8 @@
 
       entries.push({
         division: div,
-        nmBoys: Number(bStr) || 0,
-        nmGirls: Number(gStr) || 0,
+        nmBoys: toNum(bStr),
+        nmGirls: toNum(gStr),
         hasValue: hasValue
       });
     });
