@@ -27,7 +27,7 @@
     }
     header h1 { font-size: 1.2rem; font-weight: 700; }
     header p { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
-    .container { max-width: 600px; margin: 16px auto; padding: 0 14px; }
+    .container { max-width: 620px; margin: 16px auto; padding: 0 14px; }
     .card {
       background: var(--card); border-radius: 12px; padding: 16px;
       margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
@@ -35,7 +35,7 @@
     .card-title {
       font-size: 1rem; font-weight: 700; color: var(--primary-dark);
       margin-bottom: 12px; border-bottom: 2px solid var(--accent); padding-bottom: 6px;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     }
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .tab-btn {
@@ -57,12 +57,26 @@
       cursor: pointer; margin-top: 6px;
     }
     .btn:hover { background: var(--primary-dark); }
+    .btn:disabled {
+      background: #b0bec5 !important;
+      color: #eceff1 !important;
+      cursor: not-allowed !important;
+      opacity: 0.75;
+    }
     .btn-copy {
       background: #0277bd; margin-bottom: 12px;
     }
     .btn-copy:hover { background: #01579b; }
+    .btn-danger {
+      background: #c62828;
+    }
+    .btn-danger:hover { background: #8e0000; }
+    .btn-success {
+      background: #2e7d32;
+    }
+    .btn-success:hover { background: #1b5e20; }
     .btn-sm {
-      padding: 7px 12px; font-size: 0.82rem; width: auto; margin-top: 0; border-radius: 6px;
+      padding: 6px 10px; font-size: 0.78rem; width: auto; margin-top: 0; border-radius: 6px;
     }
     .btn-outline {
       background: transparent; border: 1.5px solid var(--primary); color: var(--primary);
@@ -85,8 +99,8 @@
       padding: 3px 9px; border-radius: 12px; font-size: 0.8rem; margin: 3px 3px 0 0; font-weight: 600;
     }
     .badge-done { background: #2e7d32; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
-    th, td { padding: 8px 5px; border-bottom: 1px solid #eee; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 8px; }
+    th, td { padding: 8px 4px; border-bottom: 1px solid #eee; text-align: center; }
     th { background: var(--primary); color: white; font-weight: 600; }
     tr:nth-child(even) { background: #f9fbfb; }
     .hidden { display: none !important; }
@@ -118,6 +132,18 @@
     .sub-heading {
       font-size: 0.9rem; font-weight: 700; color: var(--primary-dark);
       margin: 14px 0 6px; padding-left: 8px; border-left: 3px solid var(--primary);
+    }
+    .num-pill {
+      display: inline-block; min-width: 26px; padding: 2px 7px; border-radius: 6px;
+      background: #e0f2f1; color: #004d40; font-weight: 700; font-size: 0.82rem;
+    }
+    .lock-banner {
+      background: #ffebee; color: #b71c1c; border: 1px solid #ffcdd2;
+      padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 8px; font-weight: 600;
+    }
+    .unlock-banner {
+      background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9;
+      padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 8px; font-weight: 600;
     }
     #loader {
       position: fixed; inset: 0; background: rgba(255,255,255,0.92);
@@ -177,7 +203,7 @@
 
     <!-- Navigation Links -->
     <div class="nav-bar">
-      <button type="button" class="nav-pill active" onclick="showView('entryView', this)">📝 Attendance Entry</button>
+      <button type="button" class="nav-pill active" id="navEntryPill" onclick="showView('entryView', this)">📝 Attendance Entry</button>
       <button type="button" class="nav-pill" onclick="showView('finalAttendanceView', this)">🔗 Final Attendance</button>
       <button type="button" class="nav-pill" onclick="showView('classStrengthView', this)">📊 Class Strength</button>
       <button type="button" class="nav-pill hidden" id="adminNavPill" onclick="showView('adminUpdateView', this)">⚙️ Admin Update</button>
@@ -192,7 +218,7 @@
 
       <div class="card">
         <div class="card-title">
-          <span>ഇന്നത്തെ ഹാജർ എൻട്രി</span>
+          <span id="entryCardHeading">ഇന്നത്തെ ഹാജർ എൻട്രി</span>
           <span id="todayBadge" style="font-size:0.8rem; background:var(--accent); padding:3px 8px; border-radius:6px;"></span>
         </div>
 
@@ -210,24 +236,26 @@
 
         <div class="grid-2">
           <div class="form-group">
-            <label>Boys Present</label>
-            <input type="number" id="boysInput" min="0" placeholder="0" oninput="calcEntryTotal()">
+            <label>Boys Present <span id="maxBoysHint" style="color:#006b5e; font-weight:700;"></span></label>
+            <input type="number" id="boysInput" min="0" placeholder="0" oninput="enforceStrengthLimit('boys')">
           </div>
           <div class="form-group">
-            <label>Girls Present</label>
-            <input type="number" id="girlsInput" min="0" placeholder="0" oninput="calcEntryTotal()">
+            <label>Girls Present <span id="maxGirlsHint" style="color:#006b5e; font-weight:700;"></span></label>
+            <input type="number" id="girlsInput" min="0" placeholder="0" oninput="enforceStrengthLimit('girls')">
           </div>
         </div>
+        <div id="limitAlertText" style="color:var(--danger); font-size:0.78rem; font-weight:600; margin-bottom:8px; min-height:16px;"></div>
 
         <div class="form-group">
           <label>Total Present</label>
           <input type="number" id="totalEntryDisplay" readonly value="0">
         </div>
 
-        <button type="button" class="btn" onclick="submitAttendance()">ഹാജർ സേവ് ചെയ്യുക</button>
+        <button type="button" class="btn" id="submitAttendanceBtn" onclick="submitAttendance()">ഹാജർ സേവ് ചെയ്യുക</button>
       </div>
 
-      <div class="card">
+      <!-- ADMIN ONLY: TOTAL SUMMARY CARD -->
+      <div class="card hidden" id="adminTodaySummaryCard">
         <div class="card-title">ഇന്നത്തെ ആകെ ഹാജർ (Submitted Divisions)</div>
         <div class="grid-3">
           <div class="stat-box"><span>Boys</span><strong id="sumBoys">0</strong></div>
@@ -235,12 +263,34 @@
           <div class="stat-box"><span>Total</span><strong id="sumTotal">0</strong></div>
         </div>
       </div>
+
+      <!-- GUEST ONLY: CLASS 5, 6, 7, 8 DIVISION-WISE SAVED ATTENDANCE TABLE WITH EDIT BUTTON -->
+      <div class="card hidden" id="guestDivisionListCard">
+        <div class="card-title">
+          <span>📋 ഇന്നത്തെ ക്ലാസ് തിരിച്ചുള്ള ഹാജർ (Class 5, 6, 7, 8)</span>
+        </div>
+        <div id="guestEditStatusBanner"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Boys</th>
+                <th>Girls</th>
+                <th>Total</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="guestDivisionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- VIEW 2: FINAL ATTENDANCE LINK -->
     <div id="finalAttendanceView" class="hidden">
       <div class="card">
-        <div class="card-title">🔗 Final Attendance</div>
+        <div class="card-title">🔗 Final Attendance (Final_Strength പ്രകാരം)</div>
         <div class="form-group">
           <label>തീയതി തിരഞ്ഞെടുക്കുക (Select Date - എല്ലാ വർഷത്തെയും എല്ലാ മാസത്തെയും തീയതികൾ)</label>
           <input type="date" id="finalDateSelect" onchange="renderFinalAttendanceDetails()">
@@ -279,8 +329,21 @@
       </div>
     </div>
 
-    <!-- VIEW 4: ADMIN UPDATE PANEL (WITH ONE-CLICK COPY BUTTON, PASSWORD CHANGE & CLASS 5-8 TABLES) -->
+    <!-- VIEW 4: ADMIN UPDATE PANEL -->
     <div id="adminUpdateView" class="hidden">
+      <!-- ADMIN EDIT LOCK / DISABLE EDIT CONTROL -->
+      <div class="card">
+        <div class="card-title">🔒 Teacher Edit നിയന്ത്രണം (Disable / Enable Edit)</div>
+        <div id="adminEditLockStatus"></div>
+        <div class="grid-2" style="margin-top:8px;">
+          <button type="button" class="btn btn-danger" id="btnDisableEdit" onclick="toggleGuestEditLock(true)">🚫 Disable Edit</button>
+          <button type="button" class="btn btn-success" id="btnEnableEdit" onclick="toggleGuestEditLock(false)">✅ Enable Edit</button>
+        </div>
+        <p style="font-size:0.78rem; color:#555; margin-top:8px;">
+          * <strong>Disable Edit</strong> ക്ലിക്ക് ചെയ്താൽ അധ്യാപകർക്ക് Save ചെയ്ത ഹാജർ Edit ചെയ്യാൻ കഴിയില്ല. അടുത്ത ദിവസം രാവിലെ <strong>8:00 മണിക്ക്</strong> ഇത് തനിയെ Enable ആകും.
+        </p>
+      </div>
+
       <div class="card">
         <div class="card-title">⚙️ Admin - Noonmeal, Milk & Egg Update</div>
         
@@ -298,7 +361,7 @@
         <div id="adminClass5to8Tables"></div>
 
         <div class="section-box" style="margin-top:14px;">
-          <h4>1. Total Attendance (ക്ലാസ് എൻട്രി പ്രകാരം - ആകെ)</h4>
+          <h4>1. Total Daily Attendance (ക്ലാസ് എൻട്രി പ്രകാരം - ആകെ)</h4>
           <div class="grid-3">
             <div><label>Boys</label><input type="number" id="admAttBoys" readonly></div>
             <div><label>Girls</label><input type="number" id="admAttGirls" readonly></div>
@@ -307,33 +370,35 @@
         </div>
 
         <div class="section-box">
-          <h4>2. Noonmeal Strength (ഉച്ചഭക്ഷണം)</h4>
+          <h4>2. Noonmeal Attendance (Columns C, D, E)</h4>
           <div class="grid-3">
-            <div><label>Boys</label><input type="number" id="admNmBoys" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
-            <div><label>Girls</label><input type="number" id="admNmGirls" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
-            <div><label>Total</label><input type="number" id="admNmTotal" readonly value="0"></div>
+            <div><label>Boys (Col C)</label><input type="number" id="admNmBoys" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
+            <div><label>Girls (Col D)</label><input type="number" id="admNmGirls" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
+            <div><label>Total (Col E)</label><input type="number" id="admNmTotal" readonly value="0"></div>
           </div>
         </div>
 
         <div class="section-box">
-          <h4>3. Milk Strength (പാൽ)</h4>
-          <div class="grid-3">
-            <div><label>Boys</label><input type="number" id="admMilkBoys" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
-            <div><label>Girls</label><input type="number" id="admMilkGirls" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
-            <div><label>Total</label><input type="number" id="admMilkTotal" readonly value="0"></div>
+          <h4>3. Milk Attendance (Col F: Number | Cols G, H, I)</h4>
+          <div class="grid-4">
+            <div><label>Number (Col F)</label><input type="text" id="admMilkNumber" maxlength="5" placeholder="0"></div>
+            <div><label>Boys (Col G)</label><input type="number" id="admMilkBoys" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
+            <div><label>Girls (Col H)</label><input type="number" id="admMilkGirls" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
+            <div><label>Total (Col I)</label><input type="number" id="admMilkTotal" readonly value="0"></div>
           </div>
         </div>
 
         <div class="section-box">
-          <h4>4. Egg Strength (മുട്ട)</h4>
-          <div class="grid-3">
-            <div><label>Boys</label><input type="number" id="admEggBoys" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
-            <div><label>Girls</label><input type="number" id="admEggGirls" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
-            <div><label>Total</label><input type="number" id="admEggTotal" readonly value="0"></div>
+          <h4>4. Egg Attendance (Col J: Number | Cols K, L, M)</h4>
+          <div class="grid-4">
+            <div><label>Number (Col J)</label><input type="text" id="admEggNumber" maxlength="5" placeholder="0"></div>
+            <div><label>Boys (Col K)</label><input type="number" id="admEggBoys" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
+            <div><label>Girls (Col L)</label><input type="number" id="admEggGirls" min="0" placeholder="0" oninput="calcAdminTotals()"></div>
+            <div><label>Total (Col M)</label><input type="number" id="admEggTotal" readonly value="0"></div>
           </div>
         </div>
 
-        <button type="button" class="btn" onclick="submitFinalStrength()">Final Attendance Summary സേവ് ചെയ്യുക</button>
+        <button type="button" class="btn" onclick="submitFinalStrength()">Final_Strength ഷീറ്റിലേക്ക് സേവ് ചെയ്യുക</button>
       </div>
 
       <!-- ADMIN PASSWORD SETTINGS -->
@@ -362,6 +427,7 @@
   let appData = null;
   let loaderTimer = null;
   let activeAbortController = null;
+  let isEditingExistingEntry = false;
 
   function isAdminUser() {
     return currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin';
@@ -479,9 +545,13 @@
         if (isAdminUser()) {
           document.getElementById('adminNavPill').classList.remove('hidden');
           document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
+          document.getElementById('adminTodaySummaryCard').classList.remove('hidden');
+          document.getElementById('guestDivisionListCard').classList.add('hidden');
         } else {
           document.getElementById('adminNavPill').classList.add('hidden');
           document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+          document.getElementById('adminTodaySummaryCard').classList.add('hidden');
+          document.getElementById('guestDivisionListCard').classList.remove('hidden');
         }
         await loadDashboard();
       } else {
@@ -492,6 +562,23 @@
       hideLoader();
       console.error(err);
       document.getElementById('loginError').innerText = 'സെർവറുമായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല: ' + (err.message || 'Network Error');
+    }
+  }
+
+  async function toggleGuestEditLock(disable) {
+    const confirmMsg = disable
+      ? 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ Disable ചെയ്യണോ? (അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് തനിയെ Enable ആകും)'
+      : 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ ഇപ്പോൾ Enable ചെയ്യണോ?';
+    if (!confirm(confirmMsg)) return;
+
+    showLoader(disable ? 'Edit Disable ചെയ്യുന്നു...' : 'Edit Enable ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('setEditLock', { disable: disable });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('മാറ്റം വരുത്തുന്നതിൽ പിശക് സംഭവിച്ചു.');
     }
   }
 
@@ -529,10 +616,13 @@
   function logout() {
     cancelLoading();
     currentUser = null;
+    isEditingExistingEntry = false;
     document.getElementById('appSection').classList.add('hidden');
     document.getElementById('loginSection').classList.remove('hidden');
     document.getElementById('adminNavPill').classList.add('hidden');
     document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+    document.getElementById('adminTodaySummaryCard').classList.add('hidden');
+    document.getElementById('guestDivisionListCard').classList.add('hidden');
     document.getElementById('mobileInput').value = '';
     document.getElementById('adminPasswordInput').value = '';
     document.getElementById('loginError').innerText = '';
@@ -549,6 +639,88 @@
     } finally {
       hideLoader();
     }
+  }
+
+  function compareClassDivision(a, b) {
+    const strA = String(a || '').trim();
+    const strB = String(b || '').trim();
+    const matchA = strA.match(/^(\d+)(.*)$/);
+    const matchB = strB.match(/^(\d+)(.*)$/);
+    if (matchA && matchB) {
+      const numA = parseInt(matchA[1], 10);
+      const numB = parseInt(matchB[1], 10);
+      if (numA !== numB) return numA - numB;
+      return matchA[2].localeCompare(matchB[2]);
+    }
+    return strA.localeCompare(strB);
+  }
+
+  function renderGuestDivisionTable() {
+    if (isAdminUser() || !appData) return;
+
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
+    const submittedMap = appData.submittedMap || {};
+    const isEditDisabled = Boolean(appData.isEditDisabled);
+    const disabledUntilText = appData.disabledUntilText || '';
+
+    const bannerEl = document.getElementById('guestEditStatusBanner');
+    if (isEditDisabled) {
+      bannerEl.innerHTML = `<div class="lock-banner">🔒 Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്. അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് (${disabledUntilText}) തനിയെ Enable ആകും.</div>`;
+    } else {
+      bannerEl.innerHTML = '';
+    }
+
+    // Filter Class 5, 6, 7, 8 divisions and sort in ascending order (5A, 5B... 6A... 7A... 8A...)
+    const divs5to8 = classStrength
+      .filter(c => /^[5678]/.test(String(c.division || '').trim()))
+      .sort((a, b) => compareClassDivision(a.division, b.division));
+
+    const listToRender = divs5to8.length > 0
+      ? divs5to8
+      : [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+
+    let tbodyHtml = '';
+    listToRender.forEach(cls => {
+      const div = cls.division;
+      const saved = submittedMap[div];
+      const bVal = saved ? saved.boys : 0;
+      const gVal = saved ? saved.girls : 0;
+      const tVal = saved ? saved.total : 0;
+
+      let actionHtml = '-';
+      if (saved) {
+        if (isEditDisabled) {
+          actionHtml = `<button type="button" class="btn btn-sm" disabled title="Edit Disabled by Admin">Edit</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn btn-sm" onclick="startEditDivision('${div}')">Edit</button>`;
+        }
+      }
+
+      tbodyHtml += `
+        <tr style="${saved ? 'background:#f1f8e9;' : ''}">
+          <td><strong>${div}</strong></td>
+          <td>${bVal}</td>
+          <td>${gVal}</td>
+          <td><strong>${tVal}</strong></td>
+          <td>${actionHtml}</td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('guestDivisionTableBody').innerHTML = tbodyHtml;
+  }
+
+  function startEditDivision(div) {
+    if (!isAdminUser() && appData && appData.isEditDisabled) {
+      alert('Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്.');
+      return;
+    }
+    const select = document.getElementById('divisionSelect');
+    select.value = div;
+    isEditingExistingEntry = true;
+    onDivisionChange(true);
+    document.getElementById('entryView').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('boysInput').focus();
   }
 
   function renderAll() {
@@ -572,8 +744,10 @@
     }
 
     const select = document.getElementById('divisionSelect');
+    const prevSelectedDiv = select.value;
     select.innerHTML = '';
-    classStrength.forEach(item => {
+    const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+    sortedCS.forEach(item => {
       const opt = document.createElement('option');
       opt.value = item.division;
       const isDone = submittedMap[item.division] ? ' ✅' : ' (Pending)';
@@ -581,14 +755,28 @@
       select.appendChild(opt);
     });
 
-    if (currentUser && currentUser.assignedDivision && currentUser.assignedDivision !== 'ALL') {
+    if (prevSelectedDiv && sortedCS.some(c => c.division === prevSelectedDiv)) {
+      select.value = prevSelectedDiv;
+    } else if (currentUser && currentUser.assignedDivision && currentUser.assignedDivision !== 'ALL') {
       select.value = currentUser.assignedDivision;
     }
-    onDivisionChange();
+    onDivisionChange(false);
 
-    document.getElementById('sumBoys').innerText = todaySummary.boys || 0;
-    document.getElementById('sumGirls').innerText = todaySummary.girls || 0;
-    document.getElementById('sumTotal').innerText = todaySummary.total || 0;
+    if (isAdminUser()) {
+      document.getElementById('sumBoys').innerText = todaySummary.boys || 0;
+      document.getElementById('sumGirls').innerText = todaySummary.girls || 0;
+      document.getElementById('sumTotal').innerText = todaySummary.total || 0;
+
+      // Update Admin Edit Lock Status UI
+      const lockStatusEl = document.getElementById('adminEditLockStatus');
+      if (appData.isEditDisabled) {
+        lockStatusEl.innerHTML = `<div class="lock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Disabled</strong> (അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് തനിയെ Enable ആകും: ${appData.disabledUntilText})</div>`;
+      } else {
+        lockStatusEl.innerHTML = `<div class="unlock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Enabled</strong> (അധ്യാപകർക്ക് Edit ബട്ടൺ ഉപയോഗിക്കാം)</div>`;
+      }
+    } else {
+      renderGuestDivisionTable();
+    }
 
     // Admin Date Selector
     const adminDateSel = document.getElementById('adminDateSelect');
@@ -608,10 +796,10 @@
     }
     onAdminDateChange();
 
-    // Class Strength Table with Class Teacher Name
+    // Class Strength Table
     let csHtml = '';
     let totB = 0, totG = 0, totAll = 0;
-    classStrength.forEach(r => {
+    sortedCS.forEach(r => {
       totB += Number(r.boys) || 0;
       totG += Number(r.girls) || 0;
       totAll += Number(r.total) || 0;
@@ -635,7 +823,7 @@
       </tr>`;
     document.getElementById('classStrengthBody').innerHTML = csHtml;
 
-    // Final Attendance Date Input - Allow all years, all months, and all dates for everyone
+    // Final Attendance Date Input
     const dateInput = document.getElementById('finalDateSelect');
     if (!dateInput.value) {
       dateInput.value = activeDate;
@@ -713,7 +901,7 @@
   function onAdminDateChange() {
     const selDate = document.getElementById('adminDateSelect').value;
     const attendanceByDate = (appData && appData.attendanceByDate) || {};
-    const finalStrengthList = (appData && Array.isArray(appData.finalStrengthList)) ? appData.finalStrengthList : [];
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
     const dateDivMap = attendanceByDate[selDate] || {};
 
     renderAdminClass5to8Tables(selDate);
@@ -737,19 +925,26 @@
     document.getElementById('admAttGirls').value = sumAllG;
     document.getElementById('admAttTotal').value = sumAllB + sumAllG;
 
-    const existingFinal = finalStrengthList.find(f => f.date === selDate);
+    const existingFinal = (finalByDateDiv[selDate] && finalByDateDiv[selDate]['ALL'])
+      ? finalByDateDiv[selDate]['ALL']
+      : null;
+
     if (existingFinal) {
       document.getElementById('admNmBoys').value = existingFinal.nmBoys;
       document.getElementById('admNmGirls').value = existingFinal.nmGirls;
+      document.getElementById('admMilkNumber').value = existingFinal.milkNumber || '';
       document.getElementById('admMilkBoys').value = existingFinal.milkBoys;
       document.getElementById('admMilkGirls').value = existingFinal.milkGirls;
+      document.getElementById('admEggNumber').value = existingFinal.eggNumber || '';
       document.getElementById('admEggBoys').value = existingFinal.eggBoys;
       document.getElementById('admEggGirls').value = existingFinal.eggGirls;
     } else {
       document.getElementById('admNmBoys').value = sum5to8B || '';
       document.getElementById('admNmGirls').value = sum5to8G || '';
+      document.getElementById('admMilkNumber').value = '';
       document.getElementById('admMilkBoys').value = sum5to8B || '';
       document.getElementById('admMilkGirls').value = sum5to8G || '';
+      document.getElementById('admEggNumber').value = '';
       document.getElementById('admEggBoys').value = sum5to8B || '';
       document.getElementById('admEggGirls').value = sum5to8G || '';
     }
@@ -779,10 +974,19 @@
     }
   }
 
-  function onDivisionChange() {
+  function onDivisionChange(fromEditBtn = false) {
     const div = document.getElementById('divisionSelect').value;
     const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
     const submittedMap = (appData && appData.submittedMap) || {};
+    const boysInput = document.getElementById('boysInput');
+    const girlsInput = document.getElementById('girlsInput');
+    const submitBtn = document.getElementById('submitAttendanceBtn');
+    const limitAlert = document.getElementById('limitAlertText');
+
+    limitAlert.innerText = '';
+    if (!fromEditBtn) {
+      isEditingExistingEntry = false;
+    }
 
     const strengthObj = classStrength.find(c => c.division === div);
     if (strengthObj) {
@@ -790,18 +994,73 @@
       const teacherText = tName ? ` | Class Teacher: ${tName}` : '';
       document.getElementById('divMaxInfo').innerText =
         `ആകെ കുട്ടികൾ (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}${teacherText}`;
+      document.getElementById('maxBoysHint').innerText = `(Max: ${strengthObj.boys})`;
+      document.getElementById('maxGirlsHint').innerText = `(Max: ${strengthObj.girls})`;
+      boysInput.setAttribute('max', strengthObj.boys);
+      girlsInput.setAttribute('max', strengthObj.girls);
     } else {
       document.getElementById('divMaxInfo').innerText = '';
+      document.getElementById('maxBoysHint').innerText = '';
+      document.getElementById('maxGirlsHint').innerText = '';
+      boysInput.removeAttribute('max');
+      girlsInput.removeAttribute('max');
     }
 
     const existing = submittedMap[div];
     if (existing) {
-      document.getElementById('boysInput').value = existing.boys;
-      document.getElementById('girlsInput').value = existing.girls;
+      boysInput.value = existing.boys;
+      girlsInput.value = existing.girls;
+      if (!isAdminUser() && appData && appData.isEditDisabled) {
+        boysInput.readOnly = true;
+        girlsInput.readOnly = true;
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Edit Disabled (അപ്ഡേറ്റ് ചെയ്യാൻ കഴിയില്ല)';
+      } else {
+        boysInput.readOnly = false;
+        girlsInput.readOnly = false;
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'ഹാജർ അപ്ഡേറ്റ് ചെയ്യുക (Update)';
+      }
     } else {
-      document.getElementById('boysInput').value = '';
-      document.getElementById('girlsInput').value = '';
+      boysInput.value = '';
+      girlsInput.value = '';
+      boysInput.readOnly = false;
+      girlsInput.readOnly = false;
+      submitBtn.disabled = false;
+      submitBtn.innerText = 'ഹാജർ സേവ് ചെയ്യുക';
     }
+    calcEntryTotal();
+  }
+
+  // Strictly block entering numbers greater than Class Strength Boys/Girls
+  function enforceStrengthLimit(field) {
+    const div = document.getElementById('divisionSelect').value;
+    const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
+    const strengthObj = classStrength.find(c => c.division === div);
+    const limitAlert = document.getElementById('limitAlertText');
+
+    const boysEl = document.getElementById('boysInput');
+    const girlsEl = document.getElementById('girlsInput');
+
+    if (boysEl.value !== '' && Number(boysEl.value) < 0) boysEl.value = 0;
+    if (girlsEl.value !== '' && Number(girlsEl.value) < 0) girlsEl.value = 0;
+
+    let alertMsg = '';
+    if (strengthObj) {
+      const maxB = Number(strengthObj.boys) || 0;
+      const maxG = Number(strengthObj.girls) || 0;
+
+      if (field === 'boys' && boysEl.value !== '' && Number(boysEl.value) > maxB) {
+        boysEl.value = maxB;
+        alertMsg = `${div} ക്ലാസിലെ ആകെ Boys (${maxB}) ൽ കൂടുതൽ നൽകാൻ കഴിയില്ല!`;
+      }
+      if (field === 'girls' && girlsEl.value !== '' && Number(girlsEl.value) > maxG) {
+        girlsEl.value = maxG;
+        alertMsg = `${div} ക്ലാസിലെ ആകെ Girls (${maxG}) ൽ കൂടുതൽ നൽകാൻ കഴിയില്ല!`;
+      }
+    }
+
+    limitAlert.innerText = alertMsg;
     calcEntryTotal();
   }
 
@@ -822,23 +1081,31 @@
 
   async function submitAttendance() {
     const div = document.getElementById('divisionSelect').value;
-    const boys = Number(document.getElementById('boysInput').value);
-    const girls = Number(document.getElementById('girlsInput').value);
+    const boysStr = document.getElementById('boysInput').value;
+    const girlsStr = document.getElementById('girlsInput').value;
+    const boys = Number(boysStr);
+    const girls = Number(girlsStr);
+    const submittedMap = (appData && appData.submittedMap) || {};
+    const alreadyExists = Boolean(submittedMap[div]);
 
-    if (isNaN(boys) || isNaN(girls) || boys < 0 || girls < 0) {
+    if (boysStr === '' || girlsStr === '' || isNaN(boys) || isNaN(girls) || boys < 0 || girls < 0) {
       alert('ശരിയായ Boys, Girls എണ്ണം നൽകുക.');
+      return;
+    }
+
+    if (!isAdminUser() && alreadyExists && appData && appData.isEditDisabled) {
+      alert('Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്.');
       return;
     }
 
     const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
     const strengthObj = classStrength.find(c => c.division === div);
     if (strengthObj && (boys > strengthObj.boys || girls > strengthObj.girls)) {
-      if (!confirm(`നൽകിയ എണ്ണം ക്ലാസ് സ്ട്രെങ്ത്തിനേക്കാൾ (${strengthObj.boys} Boys, ${strengthObj.girls} Girls) കൂടുതലാണ്. തുടരണോ?`)) {
-        return;
-      }
+      alert(`${div} ക്ലാസ് സ്ട്രെങ്ത്തിനേക്കാൾ (Boys: ${strengthObj.boys}, Girls: ${strengthObj.girls}) കൂടുതൽ എണ്ണം നൽകാൻ കഴിയില്ല.`);
+      return;
     }
 
-    showLoader('സേവ് ചെയ്യുന്നു...');
+    showLoader(alreadyExists ? 'അപ്ഡേറ്റ് ചെയ്യുന്നു...' : 'സേവ് ചെയ്യുന്നു...');
     try {
       const res = await callApi('saveAttendance', {
         date: appData.activeDate,
@@ -846,9 +1113,12 @@
         boys: boys,
         girls: girls,
         userName: currentUser.name,
-        mobile: currentUser.mobile
+        mobile: currentUser.mobile,
+        isEdit: alreadyExists || isEditingExistingEntry,
+        isAdmin: isAdminUser()
       });
       alert(res.message);
+      isEditingExistingEntry = false;
       await loadDashboard();
     } catch (err) {
       hideLoader();
@@ -862,12 +1132,13 @@
     try {
       const res = await callApi('saveFinalStrength', {
         date: selDate,
-        attBoys: document.getElementById('admAttBoys').value,
-        attGirls: document.getElementById('admAttGirls').value,
+        division: 'ALL',
         nmBoys: document.getElementById('admNmBoys').value,
         nmGirls: document.getElementById('admNmGirls').value,
+        milkNumber: document.getElementById('admMilkNumber').value.trim(),
         milkBoys: document.getElementById('admMilkBoys').value,
         milkGirls: document.getElementById('admMilkGirls').value,
+        eggNumber: document.getElementById('admEggNumber').value.trim(),
         eggBoys: document.getElementById('admEggBoys').value,
         eggGirls: document.getElementById('admEggGirls').value,
         userName: currentUser.name
@@ -880,15 +1151,73 @@
     }
   }
 
+  // Final Attendance Table with "Number" column BEFORE "Boys":
+  // Col F -> shown in Number column for Milk Attendance
+  // Col J -> shown in Number column for Egg Attendance
+  function renderFinalStrengthTableHtml(title, clsInfo, rec) {
+    const milkNumDisplay = (rec.milkNumber !== undefined && rec.milkNumber !== null && String(rec.milkNumber).trim() !== '')
+      ? `<span class="num-pill">${rec.milkNumber}</span>`
+      : '-';
+    const eggNumDisplay = (rec.eggNumber !== undefined && rec.eggNumber !== null && String(rec.eggNumber).trim() !== '')
+      ? `<span class="num-pill">${rec.eggNumber}</span>`
+      : '-';
+
+    return `
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left; padding-left:8px;">${title}</th>
+            <th>Number</th>
+            <th>Boys</th>
+            <th>Girls</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${clsInfo ? `
+          <tr>
+            <td style="text-align:left; padding-left:8px;">Class Roll Strength</td>
+            <td>-</td>
+            <td>${clsInfo.boys}</td>
+            <td>${clsInfo.girls}</td>
+            <td><strong>${clsInfo.total}</strong></td>
+          </tr>` : ''}
+          <tr style="background:#e8f5e9;">
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Noonmeal Attendance</td>
+            <td>-</td>
+            <td>${rec.nmBoys}</td>
+            <td>${rec.nmGirls}</td>
+            <td style="font-weight:700; color:#1b5e20;">${rec.nmTotal}</td>
+          </tr>
+          <tr>
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td>
+            <td>${milkNumDisplay}</td>
+            <td>${rec.milkBoys}</td>
+            <td>${rec.milkGirls}</td>
+            <td style="font-weight:700; color:#0277bd;">${rec.milkTotal}</td>
+          </tr>
+          <tr style="background:#fff8e1;">
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Egg Attendance</td>
+            <td>${eggNumDisplay}</td>
+            <td>${rec.eggBoys}</td>
+            <td>${rec.eggGirls}</td>
+            <td style="font-weight:700; color:#e65100;">${rec.eggTotal}</td>
+          </tr>
+        </tbody>
+      </table>
+      ${rec.updatedBy ? `<div style="font-size:0.78rem; color:#666; margin:6px 0 14px; text-align:right;">Updated by: ${rec.updatedBy}</div>` : ''}
+    `;
+  }
+
   function renderFinalAttendanceDetails() {
     const selectedDate = document.getElementById('finalDateSelect').value;
     const container = document.getElementById('finalDetailsContainer');
     const attendanceByDate = (appData && appData.attendanceByDate) || {};
     const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
-    const finalStrengthList = (appData && Array.isArray(appData.finalStrengthList)) ? appData.finalStrengthList : [];
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    const dateFinalMap = finalByDateDiv[selectedDate] || {};
     const dateDivMap = attendanceByDate[selectedDate] || {};
 
-    // GUEST (TEACHER) VIEW
     if (!isAdminUser()) {
       document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
       const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
@@ -899,122 +1228,47 @@
       let html = '';
       targetDivs.forEach(div => {
         const clsInfo = classStrength.find(c => c.division === div);
-        const entry = dateDivMap[div];
-        if (!entry) {
+        const rec = dateFinalMap[div] || dateFinalMap['ALL'];
+        if (!rec) {
           html += `
             <div class="section-box" style="text-align:center; color:#666; padding:14px;">
-              <strong>Class ${div}</strong> — ${selectedDate} തീയതിയിൽ ഹാജർ രേഖപ്പെടുത്തിയിട്ടില്ല.
+              <strong>Class ${div}</strong> — ${selectedDate} തീയതിയിൽ Final_Strength വിവരങ്ങൾ രേഖപ്പെടുത്തിയിട്ടില്ല.
             </div>
           `;
         } else {
-          const attB = Number(entry.boys) || 0;
-          const attG = Number(entry.girls) || 0;
-          const attT = Number(entry.total) || (attB + attG);
-
-          const milkB = entry.milkBoys !== undefined ? Number(entry.milkBoys) : attB;
-          const milkG = entry.milkGirls !== undefined ? Number(entry.milkGirls) : attG;
-          const milkT = entry.milkTotal !== undefined ? Number(entry.milkTotal) : (milkB + milkG);
-
-          const eggB = entry.eggBoys !== undefined ? Number(entry.eggBoys) : attB;
-          const eggG = entry.eggGirls !== undefined ? Number(entry.eggGirls) : attG;
-          const eggT = entry.eggTotal !== undefined ? Number(entry.eggTotal) : (eggB + eggG);
-
-          html += `
-            <table>
-              <thead>
-                <tr>
-                  <th style="text-align:left; padding-left:10px;">Class ${div} (${selectedDate})</th>
-                  <th>Boys</th>
-                  <th>Girls</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${clsInfo ? `
-                <tr>
-                  <td style="text-align:left; padding-left:10px;">Class Roll Strength</td>
-                  <td>${clsInfo.boys}</td>
-                  <td>${clsInfo.girls}</td>
-                  <td><strong>${clsInfo.total}</strong></td>
-                </tr>` : ''}
-                <tr style="background:#e8f5e9;">
-                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#1b5e20;">Final Attendance (Noonmeal)</td>
-                  <td>${attB}</td>
-                  <td>${attG}</td>
-                  <td style="font-weight:700; color:#1b5e20;">${attT}</td>
-                </tr>
-                <tr>
-                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#0277bd;">Milk</td>
-                  <td>${milkB}</td>
-                  <td>${milkG}</td>
-                  <td style="font-weight:700; color:#0277bd;">${milkT}</td>
-                </tr>
-                <tr style="background:#fff8e1;">
-                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#e65100;">Egg</td>
-                  <td>${eggB}</td>
-                  <td>${eggG}</td>
-                  <td style="font-weight:700; color:#e65100;">${eggT}</td>
-                </tr>
-              </tbody>
-            </table>
-            ${entry.submittedBy ? `<div style="font-size:0.78rem; color:#666; margin:6px 0 14px; text-align:right;">Submitted by: ${entry.submittedBy}</div>` : ''}
-          `;
+          const titleLabel = dateFinalMap[div]
+            ? `Class ${div} (${selectedDate})`
+            : `Class ${div} / School Final (${selectedDate})`;
+          html += renderFinalStrengthTableHtml(titleLabel, clsInfo, rec);
         }
       });
       container.innerHTML = html;
       return;
     }
 
-    // ADMIN VIEW
     document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
-    const record = finalStrengthList.find(r => r.date === selectedDate);
+    const allDateRecs = Object.values(dateFinalMap);
 
-    if (!record) {
-      container.innerHTML = '<p style="text-align:center; color:#666; padding:12px;">ഈ തീയതിയിൽ Noonmeal/Milk/Egg വിവരങ്ങൾ അഡ്മിൻ അപ്ഡേറ്റ് ചെയ്തിട്ടില്ല.</p>';
+    if (allDateRecs.length === 0) {
+      container.innerHTML = '<p style="text-align:center; color:#666; padding:12px;">ഈ തീയതിയിൽ Final_Strength ഷീറ്റിൽ വിവരങ്ങൾ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.</p>';
     } else {
-      container.innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th style="text-align:left; padding-left:10px;">വിഭാഗം (Category)</th>
-              <th>Boys</th>
-              <th>Girls</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="text-align:left; padding-left:10px; font-weight:600;">Final Attendance</td>
-              <td>${record.attBoys}</td>
-              <td>${record.attGirls}</td>
-              <td style="font-weight:700;">${record.attTotal}</td>
-            </tr>
-            <tr style="background:#e8f5e9;">
-              <td style="text-align:left; padding-left:10px; font-weight:700; color:#1b5e20;">Noonmeal Strength</td>
-              <td>${record.nmBoys}</td>
-              <td>${record.nmGirls}</td>
-              <td style="font-weight:700; color:#1b5e20;">${record.nmTotal}</td>
-            </tr>
-            <tr>
-              <td style="text-align:left; padding-left:10px; font-weight:700; color:#0277bd;">Milk Strength</td>
-              <td>${record.milkBoys}</td>
-              <td>${record.milkGirls}</td>
-              <td style="font-weight:700; color:#0277bd;">${record.milkTotal}</td>
-            </tr>
-            <tr style="background:#fff8e1;">
-              <td style="text-align:left; padding-left:10px; font-weight:700; color:#e65100;">Egg Strength</td>
-              <td>${record.eggBoys}</td>
-              <td>${record.eggGirls}</td>
-              <td style="font-weight:700; color:#e65100;">${record.eggTotal}</td>
-            </tr>
-          </tbody>
-        </table>
-        <div style="font-size:0.78rem; color:#666; margin-top:8px; text-align:right;">
-          Updated by: ${record.updatedBy}
-        </div>
-      `;
+      let adminHtml = '';
+      const orderedRecs = [];
+      if (dateFinalMap['ALL']) orderedRecs.push(dateFinalMap['ALL']);
+      allDateRecs.forEach(r => {
+        if ((r.division || 'ALL') !== 'ALL') orderedRecs.push(r);
+      });
+
+      orderedRecs.forEach(rec => {
+        const label = (rec.division && rec.division !== 'ALL')
+          ? `Class ${rec.division} (${selectedDate})`
+          : `Final Strength Summary (${selectedDate})`;
+        adminHtml += renderFinalStrengthTableHtml(label, null, rec);
+      });
+      container.innerHTML = adminHtml;
     }
 
+    // Division-wise attendance editor below
     let divListHtml = '';
     let sumB = 0, sumG = 0;
 
@@ -1031,7 +1285,7 @@
         : `<span style="font-size:0.75rem; color:#d32f2f;">⏳ Pending</span>`;
 
       divListHtml += `
-        <div class="div-row-card" data-division="${div}">
+        <div class="div-row-card" data-division="${div}" data-max-boys="${cls.boys}" data-max-girls="${cls.girls}">
           <div class="div-row-header">
             <span>Class ${div} <small style="font-weight:400; color:#666;">(Roll: ${cls.boys}B, ${cls.girls}G)</small></span>
             ${statusBadge}
@@ -1039,11 +1293,11 @@
           <div class="grid-4">
             <div>
               <label>Boys</label>
-              <input type="number" class="bulk-boys" min="0" placeholder="0" value="${bVal}" oninput="recalcDivisionRow(this)">
+              <input type="number" class="bulk-boys" min="0" max="${cls.boys}" placeholder="0" value="${bVal}" oninput="recalcDivisionRow(this, 'boys')">
             </div>
             <div>
               <label>Girls</label>
-              <input type="number" class="bulk-girls" min="0" placeholder="0" value="${gVal}" oninput="recalcDivisionRow(this)">
+              <input type="number" class="bulk-girls" min="0" max="${cls.girls}" placeholder="0" value="${gVal}" oninput="recalcDivisionRow(this, 'girls')">
             </div>
             <div>
               <label>Total</label>
@@ -1068,10 +1322,20 @@
     document.getElementById('divisionWiseUpdateList').innerHTML = divListHtml;
   }
 
-  function recalcDivisionRow(inputEl) {
+  function recalcDivisionRow(inputEl, field) {
     const card = inputEl.closest('.div-row-card');
-    const b = Number(card.querySelector('.bulk-boys').value) || 0;
-    const g = Number(card.querySelector('.bulk-girls').value) || 0;
+    const maxB = Number(card.getAttribute('data-max-boys')) || 0;
+    const maxG = Number(card.getAttribute('data-max-girls')) || 0;
+    const bEl = card.querySelector('.bulk-boys');
+    const gEl = card.querySelector('.bulk-girls');
+
+    if (bEl.value !== '' && Number(bEl.value) < 0) bEl.value = 0;
+    if (gEl.value !== '' && Number(gEl.value) < 0) gEl.value = 0;
+    if (field === 'boys' && bEl.value !== '' && Number(bEl.value) > maxB) bEl.value = maxB;
+    if (field === 'girls' && gEl.value !== '' && Number(gEl.value) > maxG) gEl.value = maxG;
+
+    const b = Number(bEl.value) || 0;
+    const g = Number(gEl.value) || 0;
     card.querySelector('.bulk-total').value = b + g;
 
     let totalB = 0, totalG = 0;
@@ -1104,7 +1368,9 @@
         boys: Number(bStr) || 0,
         girls: Number(gStr) || 0,
         userName: currentUser.name,
-        mobile: currentUser.mobile
+        mobile: currentUser.mobile,
+        isEdit: true,
+        isAdmin: isAdminUser()
       });
       alert(res.message);
       await loadDashboard();
