@@ -197,7 +197,6 @@
     }
     .badge { display: inline-block; background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; margin: 2px; }
     .badge-done { background: #dcfce7; color: #166534; }
-    .num-pill { background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; }
     .status-pill-done { color: #15803d; font-weight: 700; font-size: 0.78rem; }
     .status-pill-pending { color: #b45309; font-weight: 600; font-size: 0.78rem; }
     .lock-banner { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 8px; font-size: 0.84rem; font-weight: 600; margin-bottom: 10px; }
@@ -666,7 +665,7 @@
                 <th style="width:18%;">Action</th>
               </tr>
             </thead>
-            <tbody id="expenditureTableBody"></tbody>
+            <tbody id="expTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -747,7 +746,7 @@
                 <th style="width:18%;">Action</th>
               </tr>
             </thead>
-            <tbody id="actualExpenseTableBody"></tbody>
+            <tbody id="actTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -769,6 +768,10 @@
   let isEditingExistingEntry = false;
   let currentMonthlyStats = { nm5Total: 0, nm6to8Total: 0, milkTotal: 0, eggTotal: 0, grandTotalAllowed: 0 };
 
+  function setHtml(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
+  function setText(id, text) { const el = document.getElementById(id); if (el) el.innerText = text; }
+  function setVal(id, val) { const el = document.getElementById(id); if (el) el.value = val; }
+
   function isAdminUser() { return currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin'; }
   function toNum(val) { const n = Number(val); return isNaN(n) ? 0 : n; }
   function formatCurrency(val) { return '₹ ' + toNum(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -787,22 +790,22 @@
     currentUser = userObj;
     document.getElementById('loginSection').classList.add('hidden');
     document.getElementById('appSection').classList.remove('hidden');
-    document.getElementById('userNameDisplay').innerText = currentUser.name || '';
+    setText('userNameDisplay', currentUser.name || '');
     const displayRole = isAdminUser() ? 'Admin' : 'Teacher';
-    document.getElementById('userRoleDisplay').innerText = displayRole + ' | ' + (currentUser.mobile || '');
+    setText('userRoleDisplay', displayRole + ' | ' + (currentUser.mobile || ''));
 
     if (isAdminUser()) {
       ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill',
        'adminDivisionUpdateCard', 'adminDivisionTableCard', 'adminTodaySummaryCard', 'adminFinalWaChecksGroup']
-        .forEach(id => document.getElementById(id).classList.remove('hidden'));
+        .forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
       document.getElementById('guestDivisionListCard').classList.add('hidden');
-      document.getElementById('finalWaShareBtn').innerText = '📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക';
+      setText('finalWaShareBtn', '📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക');
     } else {
       ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill',
        'adminDivisionUpdateCard', 'adminDivisionTableCard', 'adminTodaySummaryCard', 'adminFinalWaChecksGroup']
-        .forEach(id => document.getElementById(id).classList.add('hidden'));
+        .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
       document.getElementById('guestDivisionListCard').classList.remove('hidden');
-      document.getElementById('finalWaShareBtn').innerText = '📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക';
+      setText('finalWaShareBtn', '📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക');
     }
   }
 
@@ -832,7 +835,7 @@
   }
 
   function showLoader(msg = 'ലോഡ് ചെയ്യുന്നു...') {
-    document.getElementById('loaderText').innerText = msg;
+    setText('loaderText', msg);
     document.getElementById('loaderCancelBtn').classList.add('hidden');
     document.getElementById('loader').classList.remove('hidden');
     clearTimeout(loaderTimer);
@@ -852,11 +855,11 @@
     loginMode = mode;
     document.getElementById('tabGuest').classList.toggle('active', mode === 'Guest');
     document.getElementById('tabAdmin').classList.toggle('active', mode === 'Admin');
-    document.getElementById('mobileLabel').innerText = mode === 'Guest' ? 'അധ്യാപകന്റെ മൊബൈൽ നമ്പർ (10 അക്കം)' : 'Admin മൊബൈൽ നമ്പർ (10 അക്കം)';
+    setText('mobileLabel', mode === 'Guest' ? 'അധ്യാപകന്റെ മൊബൈൽ നമ്പർ (10 അക്കം)' : 'Admin മൊബൈൽ നമ്പർ (10 അക്കം)');
     const passGroup = document.getElementById('adminPasswordGroup');
     if (mode === 'Admin') passGroup.classList.remove('hidden');
-    else { passGroup.classList.add('hidden'); document.getElementById('adminPasswordInput').value = ''; }
-    document.getElementById('loginError').innerText = '';
+    else { passGroup.classList.add('hidden'); setVal('adminPasswordInput', ''); }
+    setText('loginError', '');
   }
 
   async function handleLogin() {
@@ -865,17 +868,17 @@
     const mobile = digits.length > 10 ? digits.slice(-10) : digits;
     const password = document.getElementById('adminPasswordInput').value.trim();
 
-    if (mobile.length < 10) { document.getElementById('loginError').innerText = 'ദയവായി 10 അക്ക മൊബൈൽ നമ്പർ നൽകുക.'; return; }
-    if (loginMode === 'Admin' && !password) { document.getElementById('loginError').innerText = 'ദയവായി Admin Password നൽകുക.'; return; }
+    if (mobile.length < 10) { setText('loginError', 'ദയവായി 10 അക്ക മൊബൈൽ നമ്പർ നൽകുക.'); return; }
+    if (loginMode === 'Admin' && !password) { setText('loginError', 'ദയവായി Admin Password നൽകുക.'); return; }
 
-    document.getElementById('loginError').innerText = '';
+    setText('loginError', '');
     showLoader('ലോഗിൻ പരിശോധിക്കുന്നു...');
     try {
       const res = await callApi('verifyLogin', { mobile, loginType: loginMode, password: loginMode === 'Admin' ? password : '' });
       if (res && res.success && res.user) {
         if (loginMode !== 'Admin' && String(res.user.role || '').trim().toLowerCase() === 'admin') {
           hideLoader();
-          document.getElementById('loginError').innerText = 'ഇത് Admin നമ്പറാണ്. ദയവായി Admin Login തിരഞ്ഞെടുക്കുക.';
+          setText('loginError', 'ഇത് Admin നമ്പറാണ്. ദയവായി Admin Login തിരഞ്ഞെടുക്കുക.');
           return;
         }
         const userToStore = { ...res.user, mobile: res.user.mobile || mobile };
@@ -884,11 +887,11 @@
         await loadDashboard();
       } else {
         hideLoader();
-        document.getElementById('loginError').innerText = (res && res.message) ? res.message : 'ലോഗിൻ പരാജയപ്പെട്ടു.';
+        setText('loginError', (res && res.message) ? res.message : 'ലോഗിൻ പരാജയപ്പെട്ടു.');
       }
     } catch (err) {
       hideLoader();
-      document.getElementById('loginError').innerText = 'സെർവറുമായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല: ' + (err.message || '');
+      setText('loginError', 'സെർവറുമായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല: ' + (err.message || ''));
     }
   }
 
@@ -913,7 +916,7 @@
       const res = await callApi('setAdminPassword', { mobile: currentUser.mobile, newPassword: newPass });
       hideLoader();
       alert(res.message);
-      if (res.success) { document.getElementById('newAdminPass').value = ''; document.getElementById('confirmAdminPass').value = ''; }
+      if (res.success) { setVal('newAdminPass', ''); setVal('confirmAdminPass', ''); }
     } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
   }
 
@@ -923,8 +926,8 @@
     currentUser = null;
     document.getElementById('appSection').classList.add('hidden');
     document.getElementById('loginSection').classList.remove('hidden');
-    document.getElementById('mobileInput').value = '';
-    document.getElementById('adminPasswordInput').value = '';
+    setVal('mobileInput', '');
+    setVal('adminPasswordInput', '');
     showView('entryView', document.getElementById('navEntryPill'));
   }
 
@@ -934,6 +937,7 @@
       appData = await callApi('getDashboardData');
       renderAll();
     } catch (err) {
+      console.error(err);
       alert('ഡാറ്റ ലോഡ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
     } finally { hideLoader(); }
   }
@@ -1017,13 +1021,12 @@
       html += `<tr style="${saved ? 'background:#f1f8e9;' : ''}"><td><strong>${cls.division}</strong></td><td>${saved ? b : '-'}</td><td>${saved ? g : '-'}</td><td><strong>${saved ? t : '-'}</strong></td><td>${saved ? '<span class="status-pill-done">✅ Saved</span>' : '<span class="status-pill-pending">⏳ Pending</span>'}</td></tr>`;
     });
     html += `<tr style="background:#cde8e1; font-weight:700;"><td>Total</td><td>${totB}</td><td>${totG}</td><td>${totAll}</td><td>${Object.keys(submittedMap).length}/${sortedCS.length}</td></tr>`;
-    document.getElementById('adminDivisionTableBody').innerHTML = html;
+    setHtml('adminDivisionTableBody', html);
   }
 
   function renderGuestDivisionTable() {
     if (isAdminUser() || !appData) return;
-    const bannerEl = document.getElementById('guestEditStatusBanner');
-    bannerEl.innerHTML = appData.isEditDisabled ? `<div class="lock-banner">🔒 Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ് (${appData.disabledUntilText} വരെ).</div>` : '';
+    setHtml('guestEditStatusBanner', appData.isEditDisabled ? `<div class="lock-banner">🔒 Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ് (${appData.disabledUntilText} വരെ).</div>` : '');
     const divs = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
     const submittedMap = appData.submittedMap || {};
     let html = '';
@@ -1032,11 +1035,11 @@
       const act = saved ? (appData.isEditDisabled ? `<button type="button" class="btn btn-sm" disabled>Edit</button>` : `<button type="button" class="btn btn-sm" onclick="startEditDivision('${cls.division}')">Edit</button>`) : '-';
       html += `<tr style="${saved ? 'background:#f1f8e9;' : ''}"><td><strong>${cls.division}</strong></td><td>${saved ? saved.boys : 0}</td><td>${saved ? saved.girls : 0}</td><td><strong>${saved ? saved.total : 0}</strong></td><td>${act}</td></tr>`;
     });
-    document.getElementById('guestDivisionTableBody').innerHTML = html;
+    setHtml('guestDivisionTableBody', html);
   }
 
   function startEditDivision(div) {
-    document.getElementById('divisionSelect').value = div;
+    setVal('divisionSelect', div);
     isEditingExistingEntry = true;
     onDivisionChange(true);
     document.getElementById('entryView').scrollIntoView({ behavior: 'smooth' });
@@ -1050,11 +1053,11 @@
     const activeDate = appData.activeDate || new Date().toISOString().slice(0, 10);
     const activeMonth = activeDate.slice(0, 7);
 
-    document.getElementById('entryDateDisplay').value = appData.displayDate || activeDate;
-    document.getElementById('todayBadge').innerText = activeDate;
-    document.getElementById('pendingList').innerHTML = pendingDivs.length === 0
+    setVal('entryDateDisplay', appData.displayDate || activeDate);
+    setText('todayBadge', activeDate);
+    setHtml('pendingList', pendingDivs.length === 0
       ? '<span class="badge badge-done">എല്ലാ ഡിവിഷനുകളും എൻട്രി പൂർത്തിയാക്കി!</span>'
-      : pendingDivs.map(d => `<span class="badge">${d}</span>`).join('');
+      : pendingDivs.map(d => `<span class="badge">${d}</span>`).join(''));
 
     const select = document.getElementById('divisionSelect');
     const prevDiv = select.value;
@@ -1073,24 +1076,24 @@
     if (isAdminUser()) {
       renderAdminDivisionTable();
       const ts = appData.todaySummary || { boys: 0, girls: 0, total: 0 };
-      document.getElementById('sumBoys').innerText = ts.boys;
-      document.getElementById('sumGirls').innerText = ts.girls;
-      document.getElementById('sumTotal').innerText = ts.total;
-      document.getElementById('adminEditLockStatus').innerHTML = appData.isEditDisabled
+      setText('sumBoys', ts.boys);
+      setText('sumGirls', ts.girls);
+      setText('sumTotal', ts.total);
+      setHtml('adminEditLockStatus', appData.isEditDisabled
         ? `<div class="lock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Disabled</strong> (${appData.disabledUntilText} വരെ)</div>`
-        : `<div class="unlock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Enabled</strong></div>`;
+        : `<div class="unlock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Enabled</strong></div>`);
 
-      if (!document.getElementById('monthlySelectInput').value) document.getElementById('monthlySelectInput').value = activeMonth;
-      if (!document.getElementById('expMonthSelect').value) document.getElementById('expMonthSelect').value = activeMonth;
-      if (!document.getElementById('expDateInput').value) document.getElementById('expDateInput').value = activeDate;
-      if (!document.getElementById('actMonthSelect').value) document.getElementById('actMonthSelect').value = activeMonth;
-      if (!document.getElementById('actDateInput').value) document.getElementById('actDateInput').value = activeDate;
+      if (!document.getElementById('monthlySelectInput').value) setVal('monthlySelectInput', activeMonth);
+      if (!document.getElementById('expMonthSelect').value) setVal('expMonthSelect', activeMonth);
+      if (!document.getElementById('expDateInput').value) setVal('expDateInput', activeDate);
+      if (!document.getElementById('actMonthSelect').value) setVal('actMonthSelect', activeMonth);
+      if (!document.getElementById('actDateInput').value) setVal('actDateInput', activeDate);
 
       const rates = appData.allowedRates || {};
-      document.getElementById('rateStd5').value = rates.std5Rate !== '' ? rates.std5Rate : '';
-      document.getElementById('rateStd6to8').value = rates.std6to8Rate !== '' ? rates.std6to8Rate : '';
-      document.getElementById('rateMilk').value = rates.milkRate !== '' ? rates.milkRate : '';
-      document.getElementById('rateEgg').value = rates.eggRate !== '' ? rates.eggRate : '';
+      setVal('rateStd5', rates.std5Rate !== '' && rates.std5Rate !== undefined ? rates.std5Rate : '');
+      setVal('rateStd6to8', rates.std6to8Rate !== '' && rates.std6to8Rate !== undefined ? rates.std6to8Rate : '');
+      setVal('rateMilk', rates.milkRate !== '' && rates.milkRate !== undefined ? rates.milkRate : '');
+      setVal('rateEgg', rates.eggRate !== '' && rates.eggRate !== undefined ? rates.eggRate : '');
 
       renderMonthlyAttendance();
       renderExpenseTable('expenditure');
@@ -1114,7 +1117,7 @@
       csHtml += `<tr><td><strong>${r.division}</strong></td><td style="text-align:left; padding-left:8px;">${r.teacher || '-'}</td><td>${r.boys}</td><td>${r.girls}</td><td><strong>${r.total}</strong></td></tr>`;
     });
     csHtml += `<tr style="background:#cde8e1; font-weight:700;"><td>Total</td><td></td><td>${totB}</td><td>${totG}</td><td>${totAll}</td></tr>`;
-    document.getElementById('classStrengthBody').innerHTML = csHtml;
+    setHtml('classStrengthBody', csHtml);
 
     const dateInput = document.getElementById('finalDateSelect');
     if (!dateInput.value) dateInput.value = activeDate;
@@ -1143,7 +1146,7 @@
       });
       if (allRec) {
         if (divEntries.length === 0) {
-          const nb = toNum(allRec.nmBoys), ng = toNum(allRec.nmGirls), nt = rec.nmTotal !== '' ? toNum(allRec.nmTotal) : (nb + ng);
+          const nb = toNum(allRec.nmBoys), ng = toNum(allRec.nmGirls), nt = allRec.nmTotal !== '' ? toNum(allRec.nmTotal) : (nb + ng);
           nm6to8B += nb; nm6to8G += ng; nm6to8T += nt;
         }
         const mb = toNum(allRec.milkBoys), mg = toNum(allRec.milkGirls), mt = allRec.milkTotal !== '' ? toNum(allRec.milkTotal) : (mb + mg);
@@ -1169,24 +1172,24 @@
     if (!selectedMonth) return;
     const [yr, mo] = selectedMonth.split('-');
     const lastDay = new Date(parseInt(yr, 10), parseInt(mo, 10), 0).getDate();
-    document.getElementById('monthlyPeriodNote').innerText = `കണക്കാക്കുന്ന കാലയളവ്: 01-${mo}-${yr} മുതൽ ${String(lastDay).padStart(2, '0')}-${mo}-${yr} വരെ`;
+    setText('monthlyPeriodNote', `കണക്കാക്കുന്ന കാലയളവ്: 01-${mo}-${yr} മുതൽ ${String(lastDay).padStart(2, '0')}-${mo}-${yr} വരെ`);
 
     const s = computeMonthlyTotalsForMonth(selectedMonth);
-    document.getElementById('mNm5Boys').innerText = s.nm5B;
-    document.getElementById('mNm5Girls').innerText = s.nm5G;
-    document.getElementById('mNm5Total').innerText = s.nm5T;
-    document.getElementById('mNm6to8Boys').innerText = s.nm6to8B;
-    document.getElementById('mNm6to8Girls').innerText = s.nm6to8G;
-    document.getElementById('mNm6to8Total').innerText = s.nm6to8T;
-    document.getElementById('mNmAllBoys').innerText = s.nm5B + s.nm6to8B;
-    document.getElementById('mNmAllGirls').innerText = s.nm5G + s.nm6to8G;
-    document.getElementById('mNmAllTotal').innerText = s.nm5T + s.nm6to8T;
-    document.getElementById('mMilkBoys').innerText = s.milkB;
-    document.getElementById('mMilkGirls').innerText = s.milkG;
-    document.getElementById('mMilkTotal').innerText = s.milkT;
-    document.getElementById('mEggBoys').innerText = s.eggB;
-    document.getElementById('mEggGirls').innerText = s.eggG;
-    document.getElementById('mEggTotal').innerText = s.eggT;
+    setText('mNm5Boys', s.nm5B);
+    setText('mNm5Girls', s.nm5G);
+    setText('mNm5Total', s.nm5T);
+    setText('mNm6to8Boys', s.nm6to8B);
+    setText('mNm6to8Girls', s.nm6to8G);
+    setText('mNm6to8Total', s.nm6to8T);
+    setText('mNmAllBoys', s.nm5B + s.nm6to8B);
+    setText('mNmAllGirls', s.nm5G + s.nm6to8G);
+    setText('mNmAllTotal', s.nm5T + s.nm6to8T);
+    setText('mMilkBoys', s.milkB);
+    setText('mMilkGirls', s.milkG);
+    setText('mMilkTotal', s.milkT);
+    setText('mEggBoys', s.eggB);
+    setText('mEggGirls', s.eggG);
+    setText('mEggTotal', s.eggT);
 
     currentMonthlyStats = { nm5Total: s.nm5T, nm6to8Total: s.nm6to8T, milkTotal: s.milkT, eggTotal: s.eggT, grandTotalAllowed: 0 };
     recalcMonthlyAllowedAmounts();
@@ -1205,15 +1208,15 @@
     const grand = a5 + a68 + aM + aE;
     currentMonthlyStats.grandTotalAllowed = grand;
 
-    document.getElementById('calcFormulaStd5').innerText = `${currentMonthlyStats.nm5Total} × ₹${r5.toFixed(2)}`;
-    document.getElementById('allowedAmtStd5').innerText = formatCurrency(a5);
-    document.getElementById('calcFormulaStd6to8').innerText = `${currentMonthlyStats.nm6to8Total} × ₹${r68.toFixed(2)}`;
-    document.getElementById('allowedAmtStd6to8').innerText = formatCurrency(a68);
-    document.getElementById('calcFormulaMilk').innerText = `${currentMonthlyStats.milkTotal} × ₹${rM.toFixed(2)}`;
-    document.getElementById('allowedAmtMilk').innerText = formatCurrency(aM);
-    document.getElementById('calcFormulaEgg').innerText = `${currentMonthlyStats.eggTotal} × ₹${rE.toFixed(2)}`;
-    document.getElementById('allowedAmtEgg').innerText = formatCurrency(aE);
-    document.getElementById('monthlyGrandTotalAllowed').innerText = formatCurrency(grand);
+    setText('calcFormulaStd5', `${currentMonthlyStats.nm5Total} × ₹${r5.toFixed(2)}`);
+    setText('allowedAmtStd5', formatCurrency(a5));
+    setText('calcFormulaStd6to8', `${currentMonthlyStats.nm6to8Total} × ₹${r68.toFixed(2)}`);
+    setText('allowedAmtStd6to8', formatCurrency(a68));
+    setText('calcFormulaMilk', `${currentMonthlyStats.milkTotal} × ₹${rM.toFixed(2)}`);
+    setText('allowedAmtMilk', formatCurrency(aM));
+    setText('calcFormulaEgg', `${currentMonthlyStats.eggTotal} × ₹${rE.toFixed(2)}`);
+    setText('allowedAmtEgg', formatCurrency(aE));
+    setText('monthlyGrandTotalAllowed', formatCurrency(grand));
   }
 
   async function saveMonthlyRatesToSheet() {
@@ -1239,7 +1242,7 @@
       document.getElementById(prefix + 'OtherItemInput').focus();
     } else {
       otherGroup.classList.add('hidden');
-      document.getElementById(prefix + 'OtherItemInput').value = '';
+      setVal(prefix + 'OtherItemInput', '');
     }
   }
 
@@ -1247,7 +1250,7 @@
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
     const selMonth = document.getElementById(prefix + 'MonthSelect').value;
     if (selMonth) {
-      document.getElementById('monthlySelectInput').value = selMonth;
+      setVal('monthlySelectInput', selMonth);
       renderMonthlyAttendance();
     }
     renderExpenseTable(expenseType);
@@ -1311,10 +1314,10 @@
         </tr>`;
     }
 
-    document.getElementById(prefix + 'AllowedTotalDisplay').innerText = formatCurrency(allowedForMonth);
-    document.getElementById(prefix + 'SpentTotalDisplay').innerText = formatCurrency(totalSpent);
-    document.getElementById(prefix + 'BalanceDisplay').innerText = formatCurrency(allowedForMonth - totalSpent);
-    document.getElementById(prefix + 'TableBody').innerHTML = tbodyHtml;
+    setText(prefix + 'AllowedTotalDisplay', formatCurrency(allowedForMonth));
+    setText(prefix + 'SpentTotalDisplay', formatCurrency(totalSpent));
+    setText(prefix + 'BalanceDisplay', formatCurrency(allowedForMonth - totalSpent));
+    setHtml(prefix + 'TableBody', tbodyHtml);
   }
 
   function editExpenseEntry(expenseType, rowIndex) {
@@ -1323,42 +1326,41 @@
     const target = list.find(x => Number(x.rowIndex) === Number(rowIndex));
     if (!target) return;
 
-    document.getElementById(prefix + 'EditRowIndex').value = target.rowIndex;
-    document.getElementById(prefix + 'DateInput').value = target.date;
-    document.getElementById(prefix + 'VoucherInput').value = target.voucherNo || '';
-    document.getElementById(prefix + 'DetailsInput').value = target.details || '';
-    document.getElementById(prefix + 'AmountInput').value = target.amount;
+    setVal(prefix + 'EditRowIndex', target.rowIndex);
+    setVal(prefix + 'DateInput', target.date);
+    setVal(prefix + 'VoucherInput', target.voucherNo || '');
+    setVal(prefix + 'DetailsInput', target.details || '');
+    setVal(prefix + 'AmountInput', target.amount);
 
     const itemSel = document.getElementById(prefix + 'ItemSelect');
     const otherGroup = document.getElementById(prefix + 'OtherItemGroup');
-    const otherInput = document.getElementById(prefix + 'OtherItemInput');
     if (STANDARD_ITEMS.includes(target.item)) {
       itemSel.value = target.item;
       otherGroup.classList.add('hidden');
-      otherInput.value = '';
+      setVal(prefix + 'OtherItemInput', '');
     } else {
       itemSel.value = 'Others';
       otherGroup.classList.remove('hidden');
-      otherInput.value = target.item;
+      setVal(prefix + 'OtherItemInput', target.item);
     }
 
-    document.getElementById(prefix + 'FormHeading').innerText = expenseType === 'actual' ? 'Actual Expense തിരുത്തുക (Edit)' : 'Expenditure തിരുത്തുക (Edit)';
-    document.getElementById(prefix + 'SubmitBtn').innerText = 'Update Entry';
+    setText(prefix + 'FormHeading', expenseType === 'actual' ? 'Actual Expense തിരുത്തുക (Edit)' : 'Expenditure തിരുത്തുക (Edit)');
+    setText(prefix + 'SubmitBtn', 'Update Entry');
     document.getElementById(prefix + 'CancelEditBtn').classList.remove('hidden');
     document.getElementById(prefix + 'DateInput').scrollIntoView({ behavior: 'smooth' });
   }
 
   function resetExpenseForm(prefix) {
     const isAct = prefix === 'act';
-    document.getElementById(prefix + 'EditRowIndex').value = '';
-    document.getElementById(prefix + 'VoucherInput').value = '';
-    document.getElementById(prefix + 'ItemSelect').value = 'Grocery';
+    setVal(prefix + 'EditRowIndex', '');
+    setVal(prefix + 'VoucherInput', '');
+    setVal(prefix + 'ItemSelect', 'Grocery');
     document.getElementById(prefix + 'OtherItemGroup').classList.add('hidden');
-    document.getElementById(prefix + 'OtherItemInput').value = '';
-    document.getElementById(prefix + 'DetailsInput').value = '';
-    document.getElementById(prefix + 'AmountInput').value = '';
-    document.getElementById(prefix + 'FormHeading').innerText = isAct ? 'പുതിയ Actual Expense രേഖപ്പെടുത്തുക' : 'പുതിയ ചെലവ് രേഖപ്പെടുത്തുക (Add Expenditure)';
-    document.getElementById(prefix + 'SubmitBtn').innerText = isAct ? 'Save Actual Expense' : 'Save Expenditure';
+    setVal(prefix + 'OtherItemInput', '');
+    setVal(prefix + 'DetailsInput', '');
+    setVal(prefix + 'AmountInput', '');
+    setText(prefix + 'FormHeading', isAct ? 'പുതിയ Actual Expense രേഖപ്പെടുത്തുക' : 'പുതിയ ചെലവ് രേഖപ്പെടുത്തുക (Add Expenditure)');
+    setText(prefix + 'SubmitBtn', isAct ? 'Save Actual Expense' : 'Save Expenditure');
     document.getElementById(prefix + 'CancelEditBtn').classList.add('hidden');
   }
 
@@ -1394,7 +1396,7 @@
       });
       alert(res.message);
       resetExpenseForm(prefix);
-      document.getElementById(prefix + 'MonthSelect').value = dateVal.slice(0, 7);
+      setVal(prefix + 'MonthSelect', dateVal.slice(0, 7));
       await loadDashboard();
     } catch (err) { hideLoader(); alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.'); }
   }
@@ -1528,10 +1530,10 @@
 
   function renderAdminClass5to8Tables(selDate) {
     const map = ((appData && appData.finalByDateDiv) || {})[selDate] || {};
-    document.getElementById('adminClass5to8Tables').innerHTML =
+    setHtml('adminClass5to8Tables',
       buildFinalClass5to8Table(`1. Total Noonmeal Attendance (Class 5-8) - ${selDate}`, '#006b5e', '#d9efe9', map, 'nm') +
       buildFinalClass5to8Table(`2. Milk Attendance (Class 5-8) - ${selDate}`, '#0277bd', '#e1f5fe', map, 'milk') +
-      buildFinalClass5to8Table(`3. Egg Attendance (Class 5-8) - ${selDate}`, '#e65100', '#fff3e0', map, 'egg');
+      buildFinalClass5to8Table(`3. Egg Attendance (Class 5-8) - ${selDate}`, '#e65100', '#fff3e0', map, 'egg'));
   }
 
   function onAdminDateChange() {
@@ -1545,29 +1547,29 @@
       sumAllB += toNum(v.boys); sumAllG += toNum(v.girls);
       if (/^[5678]/.test(String(div).trim())) { sum5to8B += toNum(v.boys); sum5to8G += toNum(v.girls); }
     });
-    document.getElementById('admAttBoys').value = sumAllB;
-    document.getElementById('admAttGirls').value = sumAllG;
-    document.getElementById('admAttTotal').value = sumAllB + sumAllG;
+    setVal('admAttBoys', sumAllB);
+    setVal('admAttGirls', sumAllG);
+    setVal('admAttTotal', sumAllB + sumAllG);
 
     const existingFinal = dateFinalMap['ALL'] || null;
     if (existingFinal) {
-      document.getElementById('admNmBoys').value = existingFinal.nmBoys;
-      document.getElementById('admNmGirls').value = existingFinal.nmGirls;
-      document.getElementById('admMilkNumber').value = existingFinal.milkNumber || '';
-      document.getElementById('admMilkBoys').value = existingFinal.milkBoys;
-      document.getElementById('admMilkGirls').value = existingFinal.milkGirls;
-      document.getElementById('admEggNumber').value = existingFinal.eggNumber || '';
-      document.getElementById('admEggBoys').value = existingFinal.eggBoys;
-      document.getElementById('admEggGirls').value = existingFinal.eggGirls;
+      setVal('admNmBoys', existingFinal.nmBoys);
+      setVal('admNmGirls', existingFinal.nmGirls);
+      setVal('admMilkNumber', existingFinal.milkNumber || '');
+      setVal('admMilkBoys', existingFinal.milkBoys);
+      setVal('admMilkGirls', existingFinal.milkGirls);
+      setVal('admEggNumber', existingFinal.eggNumber || '');
+      setVal('admEggBoys', existingFinal.eggBoys);
+      setVal('admEggGirls', existingFinal.eggGirls);
     } else {
-      document.getElementById('admNmBoys').value = sum5to8B || '';
-      document.getElementById('admNmGirls').value = sum5to8G || '';
-      document.getElementById('admMilkNumber').value = '';
-      document.getElementById('admMilkBoys').value = sum5to8B || '';
-      document.getElementById('admMilkGirls').value = sum5to8G || '';
-      document.getElementById('admEggNumber').value = '';
-      document.getElementById('admEggBoys').value = sum5to8B || '';
-      document.getElementById('admEggGirls').value = sum5to8G || '';
+      setVal('admNmBoys', sum5to8B || '');
+      setVal('admNmGirls', sum5to8G || '');
+      setVal('admMilkNumber', '');
+      setVal('admMilkBoys', sum5to8B || '');
+      setVal('admMilkGirls', sum5to8G || '');
+      setVal('admEggNumber', '');
+      setVal('admEggBoys', sum5to8B || '');
+      setVal('admEggGirls', sum5to8G || '');
     }
     calcAdminTotals();
   }
@@ -1589,13 +1591,13 @@
     const submittedMap = (appData && appData.submittedMap) || {};
     const boysInput = document.getElementById('boysInput'), girlsInput = document.getElementById('girlsInput');
     const submitBtn = document.getElementById('submitAttendanceBtn');
-    document.getElementById('limitAlertText').innerText = '';
+    setText('limitAlertText', '');
     if (!fromEditBtn) isEditingExistingEntry = false;
 
     if (strengthObj) {
-      document.getElementById('divMaxInfo').innerText = `ആകെ കുട്ടികൾ (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}`;
-      document.getElementById('maxBoysHint').innerText = `(Max: ${strengthObj.boys})`;
-      document.getElementById('maxGirlsHint').innerText = `(Max: ${strengthObj.girls})`;
+      setText('divMaxInfo', `ആകെ കുട്ടികൾ (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}`);
+      setText('maxBoysHint', `(Max: ${strengthObj.boys})`);
+      setText('maxGirlsHint', `(Max: ${strengthObj.girls})`);
       boysInput.setAttribute('max', strengthObj.boys);
       girlsInput.setAttribute('max', strengthObj.girls);
     }
@@ -1625,18 +1627,18 @@
       if (field === 'boys' && Number(bEl.value) > toNum(strengthObj.boys)) { bEl.value = strengthObj.boys; msg = `Max Boys: ${strengthObj.boys}`; }
       if (field === 'girls' && Number(gEl.value) > toNum(strengthObj.girls)) { gEl.value = strengthObj.girls; msg = `Max Girls: ${strengthObj.girls}`; }
     }
-    document.getElementById('limitAlertText').innerText = msg;
+    setText('limitAlertText', msg);
     calcEntryTotal();
   }
 
   function calcEntryTotal() {
-    document.getElementById('totalEntryDisplay').value = toNum(document.getElementById('boysInput').value) + toNum(document.getElementById('girlsInput').value);
+    setVal('totalEntryDisplay', toNum(document.getElementById('boysInput').value) + toNum(document.getElementById('girlsInput').value));
   }
 
   function calcAdminTotals() {
-    document.getElementById('admNmTotal').value = toNum(document.getElementById('admNmBoys').value) + toNum(document.getElementById('admNmGirls').value);
-    document.getElementById('admMilkTotal').value = toNum(document.getElementById('admMilkBoys').value) + toNum(document.getElementById('admMilkGirls').value);
-    document.getElementById('admEggTotal').value = toNum(document.getElementById('admEggBoys').value) + toNum(document.getElementById('admEggGirls').value);
+    setVal('admNmTotal', toNum(document.getElementById('admNmBoys').value) + toNum(document.getElementById('admNmGirls').value));
+    setVal('admMilkTotal', toNum(document.getElementById('admMilkBoys').value) + toNum(document.getElementById('admMilkGirls').value));
+    setVal('admEggTotal', toNum(document.getElementById('admEggBoys').value) + toNum(document.getElementById('admEggGirls').value));
   }
 
   async function submitAttendance() {
@@ -1688,7 +1690,6 @@
 
   function renderFinalAttendanceDetails() {
     const selectedDate = document.getElementById('finalDateSelect').value;
-    const container = document.getElementById('finalDetailsContainer');
     const classStrength = (appData && appData.classStrength) || [];
     const dateFinalMap = ((appData && appData.finalByDateDiv) || {})[selectedDate] || {};
     const dateDivMap = ((appData && appData.attendanceByDate) || {})[selectedDate] || {};
@@ -1697,20 +1698,20 @@
       document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
       const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
       const targetDivs = (assignedDiv && assignedDiv !== 'ALL') ? [assignedDiv] : classStrength.map(c => c.division);
-      container.innerHTML = targetDivs.map(div => {
+      setHtml('finalDetailsContainer', targetDivs.map(div => {
         const rec = dateFinalMap[div] || dateFinalMap['ALL'];
         return rec ? renderFinalStrengthTableHtml(`Class ${div} (${selectedDate})`, classStrength.find(c => c.division === div), rec)
                    : `<div class="section-box" style="text-align:center;"><strong>Class ${div}</strong> — വിവരങ്ങൾ ലഭ്യമല്ല.</div>`;
-      }).join('');
+      }).join(''));
       return;
     }
 
     document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
     const allRecs = Object.values(dateFinalMap);
     if (allRecs.length === 0) {
-      container.innerHTML = '<p style="text-align:center; color:#666; padding:12px;">ഈ തീയതിയിൽ Final_Strength വിവരങ്ങൾ ലഭ്യമല്ല.</p>';
+      setHtml('finalDetailsContainer', '<p style="text-align:center; color:#666; padding:12px;">ഈ തീയതിയിൽ Final_Strength വിവരങ്ങൾ ലഭ്യമല്ല.</p>');
     } else if (dateFinalMap['ALL']) {
-      container.innerHTML = renderFinalStrengthTableHtml(`Final Strength Summary (${selectedDate})`, null, dateFinalMap['ALL']);
+      setHtml('finalDetailsContainer', renderFinalStrengthTableHtml(`Final Strength Summary (${selectedDate})`, null, dateFinalMap['ALL']));
     } else {
       const divRecs = allRecs.filter(r => (r.division || 'ALL') !== 'ALL');
       let tNB = 0, tNG = 0, tMB = 0, tMG = 0, tEB = 0, tEG = 0, mkN = '', egN = '';
@@ -1719,11 +1720,11 @@
         if (!mkN && r.milkNumber) mkN = r.milkNumber;
         if (!egN && r.eggNumber) egN = r.eggNumber;
       });
-      container.innerHTML = renderFinalStrengthTableHtml(`Total Summary (${selectedDate})`, null, {
+      setHtml('finalDetailsContainer', renderFinalStrengthTableHtml(`Total Summary (${selectedDate})`, null, {
         nmBoys: tNB, nmGirls: tNG, nmTotal: tNB + tNG,
         milkNumber: mkN, milkBoys: tMB, milkGirls: tMG, milkTotal: tMB + tMG,
         eggNumber: egN, eggBoys: tEB, eggGirls: tEG, eggTotal: tEB + tEG
-      });
+      }));
     }
 
     const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
@@ -1744,7 +1745,7 @@
         </div>`;
     });
     divHtml += `<div class="stat-box" style="display:flex; justify-content:space-around;"><div><span>Boys</span><strong id="bulkSumBoys">${sumB}</strong></div><div><span>Girls</span><strong id="bulkSumGirls">${sumG}</strong></div><div><span>Total</span><strong id="bulkSumTotal">${sumB + sumG}</strong></div></div>`;
-    document.getElementById('divisionWiseUpdateList').innerHTML = divHtml;
+    setHtml('divisionWiseUpdateList', divHtml);
   }
 
   function recalcDivisionRow(el) {
@@ -1753,7 +1754,7 @@
     card.querySelector('.bulk-total').value = b + g;
     let tb = 0, tg = 0;
     document.querySelectorAll('.div-row-card').forEach(c => { tb += toNum(c.querySelector('.bulk-boys').value); tg += toNum(c.querySelector('.bulk-girls').value); });
-    document.getElementById('bulkSumBoys').innerText = tb; document.getElementById('bulkSumGirls').innerText = tg; document.getElementById('bulkSumTotal').innerText = tb + tg;
+    setText('bulkSumBoys', tb); setText('bulkSumGirls', tg); setText('bulkSumTotal', tb + tg);
   }
 
   async function submitSingleDivisionToFinalStrength(btn) {
@@ -1787,8 +1788,9 @@
 
   function showView(viewId, btn) {
     ['entryView', 'finalAttendanceView', 'classStrengthView', 'adminUpdateView', 'monthlyAttendanceView', 'expenditureView', 'actualExpenseView']
-      .forEach(id => document.getElementById(id).classList.add('hidden'));
-    document.getElementById(viewId).classList.remove('hidden');
+      .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+    const target = document.getElementById(viewId);
+    if (target) target.classList.remove('hidden');
     document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
     if (btn) btn.classList.add('active');
     if (viewId === 'monthlyAttendanceView') renderMonthlyAttendance();
