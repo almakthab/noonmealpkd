@@ -145,6 +145,7 @@
     .btn-icon:disabled { opacity: 0.35; cursor: not-allowed; }
     .btn-icon.edit { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
     .btn-icon.del { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .btn-icon.transfer { background: #dcfce7; color: #166534; border-color: #bbf7d0; font-weight: 600; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
@@ -571,6 +572,11 @@
               <td id="calcFormulaStd6to8">0 × ₹0.00</td>
               <td class="amount-cell" id="allowedAmtStd6to8">₹ 0.00</td>
             </tr>
+            <tr style="background:#d9efe9; font-weight:700;">
+              <td style="text-align:left; padding-left:8px; color:var(--primary-dark);">5 - 8 Total Noonmeal Allowed Amount</td>
+              <td id="calcFormulaNm5to8Total">Std. 5 + Std. 6 - 8</td>
+              <td class="amount-cell" style="color:var(--primary-dark);" id="allowedAmtNm5to8Total">₹ 0.00</td>
+            </tr>
             <tr style="background:#e1f5fe;">
               <td style="text-align:left; padding-left:8px; font-weight:600; color:#01579b;">Milk Monthly Allowed Amount</td>
               <td id="calcFormulaMilk">0 × ₹0.00</td>
@@ -743,7 +749,7 @@
                 <th style="width:14%;">Voucher No</th>
                 <th style="text-align:left; padding-left:8px;">Item</th>
                 <th style="text-align:right; padding-right:8px; width:16%;">Amount (₹)</th>
-                <th style="width:18%;">Action</th>
+                <th style="width:24%;">Action</th>
               </tr>
             </thead>
             <tbody id="actTableBody"></tbody>
@@ -1203,15 +1209,18 @@
 
     const a5 = currentMonthlyStats.nm5Total * r5;
     const a68 = currentMonthlyStats.nm6to8Total * r68;
+    const aNm5to8 = a5 + a68;
     const aM = currentMonthlyStats.milkTotal * rM;
     const aE = currentMonthlyStats.eggTotal * rE;
-    const grand = a5 + a68 + aM + aE;
+    const grand = aNm5to8 + aM + aE;
     currentMonthlyStats.grandTotalAllowed = grand;
 
     setText('calcFormulaStd5', `${currentMonthlyStats.nm5Total} × ₹${r5.toFixed(2)}`);
     setText('allowedAmtStd5', formatCurrency(a5));
     setText('calcFormulaStd6to8', `${currentMonthlyStats.nm6to8Total} × ₹${r68.toFixed(2)}`);
     setText('allowedAmtStd6to8', formatCurrency(a68));
+    setText('calcFormulaNm5to8Total', `${formatCurrency(a5)} + ${formatCurrency(a68)}`);
+    setText('allowedAmtNm5to8Total', formatCurrency(aNm5to8));
     setText('calcFormulaMilk', `${currentMonthlyStats.milkTotal} × ₹${rM.toFixed(2)}`);
     setText('allowedAmtMilk', formatCurrency(aM));
     setText('calcFormulaEgg', `${currentMonthlyStats.eggTotal} × ₹${rE.toFixed(2)}`);
@@ -1292,6 +1301,10 @@
           ? `<strong>${item.item}</strong> — <span style="color:#475569;">${item.details}</span>`
           : `<strong>${item.item}</strong>`;
 
+        const transferBtnHtml = expenseType === 'actual'
+          ? `<button type="button" class="btn-icon transfer" title="Save to Expenditure" onclick="copyActualToExpenditure(${item.rowIndex})">📤 Save to Expenditure</button>`
+          : '';
+
         tbodyHtml += `
           <tr>
             <td>${formatDateDDMMYYYY(item.date)}</td>
@@ -1303,6 +1316,7 @@
               <button type="button" class="btn-icon" title="Move Down" ${idx === entries.length - 1 ? 'disabled' : ''} onclick="moveExpenseEntry('${expenseType}', ${item.rowIndex}, 'down')">⬇️</button>
               <button type="button" class="btn-icon edit" title="Edit" onclick="editExpenseEntry('${expenseType}', ${item.rowIndex})">✏️</button>
               <button type="button" class="btn-icon del" title="Delete" onclick="deleteExpenseEntry('${expenseType}', ${item.rowIndex})">🗑️</button>
+              ${transferBtnHtml}
             </td>
           </tr>`;
       });
@@ -1318,6 +1332,34 @@
     setText(prefix + 'SpentTotalDisplay', formatCurrency(totalSpent));
     setText(prefix + 'BalanceDisplay', formatCurrency(allowedForMonth - totalSpent));
     setHtml(prefix + 'TableBody', tbodyHtml);
+  }
+
+  async function copyActualToExpenditure(rowIndex) {
+    const list = (appData && appData.actualExpenses) || [];
+    const target = list.find(x => Number(x.rowIndex) === Number(rowIndex));
+    if (!target) return;
+
+    if (!confirm(`${formatDateDDMMYYYY(target.date)} തീയതിയിലെ "${target.item}" (${formatCurrency(target.amount)}) Expenditure പേജിലേക്ക് സേവ് ചെയ്യണോ?`)) return;
+
+    showLoader('Expenditure-ലേക്ക് സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveExpenseRecord', {
+        expenseType: 'expenditure',
+        rowIndex: 0,
+        date: target.date,
+        voucherNo: target.voucherNo || '',
+        item: target.item,
+        details: target.details || '',
+        amount: toNum(target.amount),
+        userName: currentUser.name
+      });
+      alert(res.message || 'Expenditure പേജിലേക്ക് സേവ് ചെയ്തു.');
+      setVal('expMonthSelect', String(target.date).slice(0, 7));
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
   }
 
   function editExpenseEntry(expenseType, rowIndex) {
