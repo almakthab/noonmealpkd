@@ -324,7 +324,7 @@
       </div>
 
       <div id="guestDivisionListCard" class="card hidden">
-        <div class="card-title">ഇന്നത്തെ ഹാജർ നിലവാരം (Class 5–8)</div>
+        <div class="card-title">ഇന്നത്തെ ഹാജർ നില (Class 5–8)</div>
         <div id="guestEditStatusBanner"></div>
         <div style="overflow-x:auto;">
           <table>
@@ -389,7 +389,7 @@
     <!-- VIEW 3: CLASS STRENGTH -->
     <div id="classStrengthView" class="hidden">
       <div class="card">
-        <div class="card-title">🏫 Class Roll Strength</div>
+        <div class="card-title">🏫 Class-wise Noonmeal Strength</div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -753,7 +753,7 @@
                 <option value="Egg">Egg</option>
                 <option value="Gas">Gas</option>
                 <option value="Transportation">Transportation</option>
-                <option value="Loading & Uploading">Loading & Uploading</option>
+                <option value="Loading & Unloading">Loading & Unloading</option>
                 <option value="Others">Others</option>
               </select>
             </div>
@@ -802,7 +802,7 @@
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyhJKhqCjiyKXN-8GaUkqbl9vgQ5PZ5Ncd2Tx1sb26vt13ialBPd27SS1Qy7h1ZSShp/exec";
   const STORAGE_KEY = "noonmeal_saved_session_v1";
-  const STANDARD_ITEMS = ['Grocery', 'Vegetables', 'Chicken', 'Milk', 'Egg', 'Gas', 'Transportation', 'Loading & Uploading'];
+  const STANDARD_ITEMS = ['Grocery', 'Vegetables', 'Chicken', 'Milk', 'Egg', 'Gas', 'Transportation', 'Loading & Unloading'];
 
   let loginMode = 'Guest';
   let currentUser = null;
@@ -1070,7 +1070,7 @@
 
   function renderGuestDivisionTable() {
     if (isAdminUser() || !appData) return;
-    setHtml('guestEditStatusBanner', appData.isEditDisabled ? `<div class="lock-banner">🔒 Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ് (${appData.disabledUntilText} വരെ).</div>` : '');
+    setHtml('guestEditStatusBanner', appData.isEditDisabled ? `<div class="lock-banner">🔒 Editing not available now (disabled by admin).</div>` : '');
     const divs = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
     const submittedMap = appData.submittedMap || {};
     let html = '';
@@ -2042,7 +2042,7 @@
     if (!fromEditBtn) isEditingExistingEntry = false;
 
     if (strengthObj) {
-      setText('divMaxInfo', `ആകെ കുട്ടികൾ (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}`);
+      setText('divMaxInfo', `Noonmeal Strength (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}`);
       setText('maxBoysHint', `(Max: ${strengthObj.boys})`);
       setText('maxGirlsHint', `(Max: ${strengthObj.girls})`);
       boysInput.setAttribute('max', strengthObj.boys);
@@ -2127,7 +2127,7 @@
       <table>
         <thead><tr><th style="text-align:left; padding-left:8px;">${title}</th><th>Number</th><th>Boys</th><th>Girls</th><th>Total</th></tr></thead>
         <tbody>
-          ${clsInfo ? `<tr><td style="text-align:left; padding-left:8px;">Class Roll Strength</td><td>-</td><td>${clsInfo.boys}</td><td>${clsInfo.girls}</td><td><strong>${clsInfo.total}</strong></td></tr>` : ''}
+          ${clsInfo ? `<tr><td style="text-align:left; padding-left:8px;">Class Noonmeal Strength</td><td>-</td><td>${clsInfo.boys}</td><td>${clsInfo.girls}</td><td><strong>${clsInfo.total}</strong></td></tr>` : ''}
           <tr style="background:#e8f5e9;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Noonmeal Attendance</td><td>-</td><td>${nmB}</td><td>${nmG}</td><td style="font-weight:700; color:#1b5e20;">${nmT}</td></tr>
           <tr><td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td><td>${rec.milkNumber || '-'}</td><td>${mB}</td><td>${mG}</td><td style="font-weight:700; color:#0277bd;">${mT}</td></tr>
           <tr style="background:#fff8e1;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Egg Attendance</td><td>${rec.eggNumber || '-'}</td><td>${eB}</td><td>${eG}</td><td style="font-weight:700; color:#e65100;">${eT}</td></tr>
