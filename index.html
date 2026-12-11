@@ -1,756 +1,2477 @@
-// ============================================================================
-// NOONMEAL MANAGEMENT SYSTEM - GOOGLE APPS SCRIPT (code.gs)
-// ============================================================================
-
-const SHEET_NAMES = {
-  USERS: 'Users',
-  CLASS_STRENGTH: 'Class_Strength',
-  DAILY_ATTENDANCE: 'Daily_Attendance',
-  FINAL_STRENGTH: 'Final_Strength',
-  SETTINGS: 'Settings'
-};
-
-const TIMEZONE = 'Asia/Kolkata';
-
-function doGet(e) {
-  return ContentService
-    .createTextOutput(JSON.stringify({ status: 'OK', message: 'Noonmeal Management System API is Active' }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.tryLock(15000);
-
-  try {
-    const rawData = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
-    const data = JSON.parse(rawData);
-    const action = data.action || '';
-
-    ensureSheetsExist();
-
-    let result;
-    switch (action) {
-      case 'verifyLogin':
-        result = handleVerifyLogin(data);
-        break;
-      case 'getDashboardData':
-        result = handleGetDashboardData();
-        break;
-      case 'saveAttendance':
-        result = handleSaveAttendance(data);
-        break;
-      case 'copyDailyToFinalStrength':
-        result = handleCopyDailyToFinalStrength(data);
-        break;
-      case 'saveFinalStrength':
-        result = handleSaveFinalStrength(data);
-        break;
-      case 'saveDivisionNoonmealFinal':
-        result = handleSaveDivisionNoonmealFinal(data);
-        break;
-      case 'saveBulkDivisionNoonmealFinal':
-        result = handleSaveBulkDivisionNoonmealFinal(data);
-        break;
-      case 'setEditLock':
-        result = handleSetEditLock(data);
-        break;
-      case 'setAdminPassword':
-        result = handleSetAdminPassword(data);
-        break;
-      default:
-        result = { success: false, message: 'അസാധുവായ Action: ' + action };
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Noonmeal Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #006b5e;
+      --primary-dark: #004d43;
+      --accent: #f59e0b;
+      --bg: #f1f5f4;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --success: #16a34a;
     }
 
-    return ContentService
-      .createTextOutput(JSON.stringify(result))
-      .setMimeType(ContentService.MimeType.JSON);
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        success: false,
-        message: 'സെർവർ പിശക്: ' + err.toString()
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } finally {
-    lock.releaseLock();
+    body {
+      font-family: 'Poppins', 'Noto Sans Malayalam', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    .hidden { display: none !important; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 { font-size: 1.05rem; font-weight: 700; }
+    header .user-meta { font-size: 0.75rem; opacity: 0.9; }
+
+    .container {
+      max-width: 780px;
+      margin: 14px auto;
+      padding: 0 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .nav-pill {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .nav-pill.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .form-group { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(0, 107, 94, 0.15);
+    }
+
+    input[readonly] {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; width: auto; }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-wa { background: #16a34a; margin-top: 8px; }
+    .btn-wa:hover { background: #15803d; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+
+    @media (max-width: 520px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .stat-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-box span { display: block; font-size: 0.75rem; color: #475569; }
+    .stat-box strong { font-size: 1.15rem; color: var(--primary-dark); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 6px;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .amount-cell {
+      text-align: right;
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .grand-total-box {
+      background: linear-gradient(135deg, #006b5e, #004d43);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1rem;
+    }
+
+    .grand-total-box strong {
+      font-size: 1.35rem;
+      color: #fde047;
+    }
+
+    .section-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-box h4 {
+      font-size: 0.9rem;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+
+    .sub-heading {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin: 14px 0 6px;
+      padding-left: 8px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .badge {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin: 2px;
+    }
+
+    .badge-done { background: #dcfce7; color: #166534; }
+    .num-pill { background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; }
+    .status-pill-done { color: #15803d; font-weight: 700; font-size: 0.78rem; }
+    .status-pill-pending { color: #b45309; font-weight: 600; font-size: 0.78rem; }
+
+    .lock-banner { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px; }
+    .unlock-banner { background: #dcfce7; color: #166534; padding: 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px; }
+
+    .login-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .login-tab {
+      flex: 1; padding: 10px; border: 1.5px solid var(--primary);
+      background: #fff; color: var(--primary); border-radius: 8px;
+      font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .login-tab.active { background: var(--primary); color: #fff; }
+
+    .div-row-card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 10px; margin-bottom: 8px;
+    }
+    .div-row-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; font-weight: 700; font-size: 0.86rem;
+    }
+
+    .wa-check-row {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0;
+      background: #f0fdf4; padding: 8px 10px; border-radius: 8px;
+    }
+    .wa-check-row label { display: flex; align-items: center; gap: 5px; margin: 0; cursor: pointer; }
+    .wa-check-row input[type="checkbox"] { width: auto; }
+
+    #loader {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      color: #fff; z-index: 9999; gap: 12px;
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div id="loader" class="hidden">
+  <div class="spinner"></div>
+  <div id="loaderText">ലോഡ് ചെയ്യുന്നു...</div>
+  <button type="button" id="loaderCancelBtn" class="btn btn-sm btn-danger hidden" onclick="cancelLoading()">Cancel</button>
+</div>
+
+<!-- LOGIN SECTION -->
+<div id="loginSection" class="container" style="max-width:440px; margin-top:40px;">
+  <div class="card">
+    <div class="card-title" style="justify-content:center; font-size:1.15rem;">🍛 Noonmeal Management System</div>
+    <div class="login-tabs">
+      <button type="button" id="tabGuest" class="login-tab active" onclick="setLoginMode('Guest')">Teacher Login</button>
+      <button type="button" id="tabAdmin" class="login-tab" onclick="setLoginMode('Admin')">Admin Login</button>
+    </div>
+
+    <div class="form-group">
+      <label id="mobileLabel" for="mobileInput">അധ്യാപകന്റെ മൊബൈൽ നമ്പർ (10 അക്കം)</label>
+      <input type="tel" id="mobileInput" maxlength="10" placeholder="ഉദാ: 9876543210">
+    </div>
+
+    <div class="form-group hidden" id="adminPasswordGroup">
+      <label for="adminPasswordInput">Admin Password</label>
+      <input type="password" id="adminPasswordInput" placeholder="Admin Password നൽകുക">
+    </div>
+
+    <div id="loginError" style="color:var(--danger); font-size:0.82rem; margin-bottom:10px; font-weight:600;"></div>
+    <button type="button" class="btn" onclick="handleLogin()">Login ചെയ്യുക</button>
+  </div>
+</div>
+
+<!-- APP SECTION -->
+<div id="appSection" class="hidden">
+  <header>
+    <div>
+      <h1>🍛 Noonmeal Portal</h1>
+      <div class="user-meta"><span id="userNameDisplay"></span> (<span id="userRoleDisplay"></span>)</div>
+    </div>
+    <button type="button" class="btn btn-sm btn-danger" onclick="logout()">Logout</button>
+  </header>
+
+  <div class="container">
+    <div class="nav-pills">
+      <button type="button" id="navEntryPill" class="nav-pill active" onclick="showView('entryView', this)">📝 Daily Entry</button>
+      <button type="button" class="nav-pill" onclick="showView('finalAttendanceView', this)">📊 Final Attendance</button>
+      <button type="button" class="nav-pill" onclick="showView('classStrengthView', this)">🏫 Class Strength</button>
+      <button type="button" id="adminNavPill" class="nav-pill hidden" onclick="showView('adminUpdateView', this)">⚙️ Admin Update</button>
+      <button type="button" id="monthlyNavPill" class="nav-pill hidden" onclick="showView('monthlyAttendanceView', this)">📅 Monthly Attendance</button>
+      <button type="button" id="expenditureNavPill" class="nav-pill hidden" onclick="showView('expenditureView', this)">💰 Expenditure</button>
+    </div>
+
+    <!-- VIEW 1: DAILY ENTRY -->
+    <div id="entryView">
+      <div class="card">
+        <div class="card-title">
+          <span>ഇന്നത്തെ ഹാജർ രേഖപ്പെടുത്തുക</span>
+          <span class="badge badge-done" id="todayBadge"></span>
+        </div>
+
+        <div class="form-group">
+          <label>തീയതി (Date)</label>
+          <input type="text" id="entryDateDisplay" readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="divisionSelect">ക്ലാസ്സ് / ഡിവിഷൻ തിരഞ്ഞെടുക്കുക</label>
+          <select id="divisionSelect" onchange="onDivisionChange(false)"></select>
+          <div id="divMaxInfo" style="font-size:0.78rem; color:var(--primary); font-weight:600; margin-top:4px;"></div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="boysInput">Boys <small id="maxBoysHint" style="color:#64748b;"></small></label>
+            <input type="number" id="boysInput" min="0" placeholder="0" oninput="enforceStrengthLimit('boys')">
+          </div>
+          <div class="form-group">
+            <label for="girlsInput">Girls <small id="maxGirlsHint" style="color:#64748b;"></small></label>
+            <input type="number" id="girlsInput" min="0" placeholder="0" oninput="enforceStrengthLimit('girls')">
+          </div>
+          <div class="form-group">
+            <label>Total</label>
+            <input type="number" id="totalEntryDisplay" readonly value="0">
+          </div>
+        </div>
+
+        <div id="limitAlertText" style="color:var(--danger); font-size:0.8rem; font-weight:600; margin-bottom:8px;"></div>
+        <button type="button" id="submitAttendanceBtn" class="btn" onclick="submitAttendance()">ഹാജർ സേവ് ചെയ്യുക</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">എൻട്രി ബാക്കിയുള്ള ഡിവിഷനുകൾ (Pending)</div>
+        <div id="pendingList"></div>
+      </div>
+
+      <div id="guestDivisionListCard" class="card hidden">
+        <div class="card-title">ഇന്നത്തെ ഹാജർ നിലവാരം (Class 5–8)</div>
+        <div id="guestEditStatusBanner"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Division</th><th>Boys</th><th>Girls</th><th>Total</th><th>Action</th></tr>
+            </thead>
+            <tbody id="guestDivisionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="adminTodaySummaryCard" class="card hidden">
+        <div class="card-title">ഇന്നത്തെ ആകെ ഹാജർ (Today's Summary)</div>
+        <div class="grid-3">
+          <div class="stat-box"><span>Total Boys</span><strong id="sumBoys">0</strong></div>
+          <div class="stat-box"><span>Total Girls</span><strong id="sumGirls">0</strong></div>
+          <div class="stat-box"><span>Grand Total</span><strong id="sumTotal">0</strong></div>
+        </div>
+        <div class="wa-check-row">
+          <label><input type="checkbox" class="wa-cls-today" value="5" checked> Class 5</label>
+          <label><input type="checkbox" class="wa-cls-today" value="6" checked> Class 6</label>
+          <label><input type="checkbox" class="wa-cls-today" value="7" checked> Class 7</label>
+          <label><input type="checkbox" class="wa-cls-today" value="8" checked> Class 8</label>
+        </div>
+        <button type="button" class="btn btn-wa" onclick="shareWhatsAppReport('today')">📲 ഇന്നത്തെ റിപ്പോർട്ട് WhatsApp-ൽ ഷെയർ ചെയ്യുക</button>
+      </div>
+
+      <div id="adminDivisionTableCard" class="card hidden">
+        <div class="card-title">ഡിവിഷൻ തിരിച്ചുള്ള ഇന്നത്തെ നിലവാരം</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Division</th><th>Boys</th><th>Girls</th><th>Total</th><th>Status</th></tr>
+            </thead>
+            <tbody id="adminDivisionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: FINAL ATTENDANCE -->
+    <div id="finalAttendanceView" class="hidden">
+      <div class="card">
+        <div class="card-title">📊 Final Attendance & Milk / Egg Report</div>
+        <div class="form-group">
+          <label for="finalDateSelect">തീയതി തിരഞ്ഞെടുക്കുക</label>
+          <input type="date" id="finalDateSelect" onchange="renderFinalAttendanceDetails()">
+        </div>
+
+        <div id="finalDetailsContainer"></div>
+
+        <div id="adminFinalWaChecksGroup" class="wa-check-row hidden">
+          <label><input type="checkbox" class="wa-cls-selected" value="5" checked> Class 5</label>
+          <label><input type="checkbox" class="wa-cls-selected" value="6" checked> Class 6</label>
+          <label><input type="checkbox" class="wa-cls-selected" value="7" checked> Class 7</label>
+          <label><input type="checkbox" class="wa-cls-selected" value="8" checked> Class 8</label>
+        </div>
+        <button type="button" id="finalWaShareBtn" class="btn btn-wa" onclick="shareWhatsAppReport('selected')">📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക</button>
+      </div>
+
+      <div id="adminDivisionUpdateCard" class="card hidden">
+        <div class="card-title">ഡിവിഷൻ തിരിച്ച് Final_Strength (Noonmeal) അപ്ഡേറ്റ് ചെയ്യുക</div>
+        <div id="divisionWiseUpdateList"></div>
+        <button type="button" class="btn" style="margin-top:10px;" onclick="submitBulkDivisionsToFinalStrength()">എല്ലാ ഡിവിഷനുകളും ഒരുമിച്ച് സേവ് ചെയ്യുക</button>
+      </div>
+    </div>
+
+    <!-- VIEW 3: CLASS STRENGTH -->
+    <div id="classStrengthView" class="hidden">
+      <div class="card">
+        <div class="card-title">🏫 Class Roll Strength</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Division</th>
+                <th style="text-align:left; padding-left:8px;">Class Teacher</th>
+                <th>Boys</th>
+                <th>Girls</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="classStrengthBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: ADMIN UPDATE -->
+    <div id="adminUpdateView" class="hidden">
+      <div class="card">
+        <div class="card-title">⚙️ Admin Control & Final Strength Update</div>
+
+        <div class="form-group">
+          <label for="adminDateSelect">തീയതി തിരഞ്ഞെടുക്കുക</label>
+          <select id="adminDateSelect" onchange="onAdminDateChange()"></select>
+        </div>
+
+        <div class="section-box">
+          <h4>Daily Attendance ആകെ എണ്ണം (All Divisions)</h4>
+          <div class="grid-3">
+            <div><label>Boys</label><input type="number" id="admAttBoys" readonly></div>
+            <div><label>Girls</label><input type="number" id="admAttGirls" readonly></div>
+            <div><label>Total</label><input type="number" id="admAttTotal" readonly></div>
+          </div>
+          <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="copyAttendanceToFinalSheet()">📋 Daily Attendance → Final_Strength ഷീറ്റിലേക്ക് കോപ്പി ചെയ്യുക</button>
+        </div>
+
+        <div id="adminClass5to8Tables"></div>
+
+        <div class="section-box" style="margin-top:14px;">
+          <h4>Final Strength (Noonmeal, Milk, Egg) അപ്ഡേറ്റ് ചെയ്യുക</h4>
+          <div class="sub-heading">Noonmeal Final</div>
+          <div class="grid-3">
+            <div><label>NM Boys</label><input type="number" id="admNmBoys" oninput="calcAdminTotals()"></div>
+            <div><label>NM Girls</label><input type="number" id="admNmGirls" oninput="calcAdminTotals()"></div>
+            <div><label>NM Total</label><input type="number" id="admNmTotal" readonly></div>
+          </div>
+
+          <div class="sub-heading">Milk Final</div>
+          <div class="grid-4">
+            <div><label>Milk No.</label><input type="text" id="admMilkNumber" placeholder="No."></div>
+            <div><label>Boys</label><input type="number" id="admMilkBoys" oninput="calcAdminTotals()"></div>
+            <div><label>Girls</label><input type="number" id="admMilkGirls" oninput="calcAdminTotals()"></div>
+            <div><label>Total</label><input type="number" id="admMilkTotal" readonly></div>
+          </div>
+
+          <div class="sub-heading">Egg Final</div>
+          <div class="grid-4">
+            <div><label>Egg No.</label><input type="text" id="admEggNumber" placeholder="No."></div>
+            <div><label>Boys</label><input type="number" id="admEggBoys" oninput="calcAdminTotals()"></div>
+            <div><label>Girls</label><input type="number" id="admEggGirls" oninput="calcAdminTotals()"></div>
+            <div><label>Total</label><input type="number" id="admEggTotal" readonly></div>
+          </div>
+
+          <button type="button" class="btn" style="margin-top:12px;" onclick="submitFinalStrength()">Final_Strength സേവ് ചെയ്യുക</button>
+        </div>
+
+        <div class="section-box">
+          <h4>Teacher Edit Control</h4>
+          <div id="adminEditLockStatus"></div>
+          <div class="grid-2">
+            <button type="button" class="btn btn-danger" onclick="toggleGuestEditLock(true)">🔒 Disable Teacher Edit</button>
+            <button type="button" class="btn" onclick="toggleGuestEditLock(false)">🔓 Enable Teacher Edit</button>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <h4>Admin Password മാറ്റുക</h4>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="newAdminPass">പുതിയ Password</label>
+              <input type="password" id="newAdminPass" placeholder="കുറഞ്ഞത് 4 അക്ഷരം/അക്കം">
+            </div>
+            <div class="form-group">
+              <label for="confirmAdminPass">Password ഉറപ്പാക്കുക</label>
+              <input type="password" id="confirmAdminPass" placeholder="വീണ്ടും നൽകുക">
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline" onclick="updateAdminPassword()">Password അപ്ഡേറ്റ് ചെയ്യുക</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: MONTHLY ATTENDANCE (ADMIN ONLY) -->
+    <div id="monthlyAttendanceView" class="hidden">
+      <div class="card">
+        <div class="card-title">📅 Monthly Attendance & Allowed Amount</div>
+
+        <div class="form-group">
+          <label for="monthlySelectInput">മാസം തിരഞ്ഞെടുക്കുക (Select Month)</label>
+          <input type="month" id="monthlySelectInput" onchange="renderMonthlyAttendance()">
+          <div id="monthlyPeriodNote" style="font-size:0.78rem; color:var(--primary); font-weight:600; margin-top:4px;"></div>
+        </div>
+
+        <div class="sub-heading">Noonmeal Monthly Attendance (1-ാം തീയതി മുതൽ)</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:left; padding-left:8px;">വിഭാഗം (Class)</th>
+              <th>Boys</th>
+              <th>Girls</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:left; padding-left:8px; font-weight:600;">Std. 5 Total Noonmeal Attendance</td>
+              <td id="mNm5Boys">0</td>
+              <td id="mNm5Girls">0</td>
+              <td style="font-weight:700;" id="mNm5Total">0</td>
+            </tr>
+            <tr>
+              <td style="text-align:left; padding-left:8px; font-weight:600;">Std. 6 to 8 Total Attendance</td>
+              <td id="mNm6to8Boys">0</td>
+              <td id="mNm6to8Girls">0</td>
+              <td style="font-weight:700;" id="mNm6to8Total">0</td>
+            </tr>
+            <tr style="background:#d9efe9; font-weight:700;">
+              <td style="text-align:left; padding-left:8px;">Total Noonmeal (Std. 5 - 8)</td>
+              <td id="mNmAllBoys">0</td>
+              <td id="mNmAllGirls">0</td>
+              <td id="mNmAllTotal">0</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="sub-heading">Milk & Egg Monthly Attendance (Std. 5 to 8)</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:left; padding-left:8px;">ഇനം (Item)</th>
+              <th>Boys</th>
+              <th>Girls</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background:#e1f5fe;">
+              <td style="text-align:left; padding-left:8px; font-weight:600; color:#01579b;">Milk Attendance (Std. 5 - 8)</td>
+              <td id="mMilkBoys">0</td>
+              <td id="mMilkGirls">0</td>
+              <td style="font-weight:700; color:#01579b;" id="mMilkTotal">0</td>
+            </tr>
+            <tr style="background:#fff3e0;">
+              <td style="text-align:left; padding-left:8px; font-weight:600; color:#bf360c;">Egg Attendance (Std. 5 - 8)</td>
+              <td id="mEggBoys">0</td>
+              <td id="mEggGirls">0</td>
+              <td style="font-weight:700; color:#bf360c;" id="mEggTotal">0</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="section-box" style="margin-top:16px;">
+          <h4>Allowed Amount (നിരക്കുകൾ രേഖപ്പെടുത്തുക)</h4>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="rateStd5">Std. 5 (₹)</label>
+              <input type="number" id="rateStd5" step="0.01" min="0" placeholder="0.00" oninput="recalcMonthlyAllowedAmounts()">
+            </div>
+            <div class="form-group">
+              <label for="rateStd6to8">Std. 6 - 8 (₹)</label>
+              <input type="number" id="rateStd6to8" step="0.01" min="0" placeholder="0.00" oninput="recalcMonthlyAllowedAmounts()">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="rateMilk">Milk Rate (₹)</label>
+              <input type="number" id="rateMilk" step="0.01" min="0" placeholder="0.00" oninput="recalcMonthlyAllowedAmounts()">
+            </div>
+            <div class="form-group">
+              <label for="rateEgg">Egg Rate (₹)</label>
+              <input type="number" id="rateEgg" step="0.01" min="0" placeholder="0.00" oninput="recalcMonthlyAllowedAmounts()">
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline" onclick="saveMonthlyRatesToSheet()">💾 നിരക്കുകൾ സേവ് ചെയ്യുക (Save Rates)</button>
+        </div>
+
+        <div class="sub-heading">Allowed Total Monthly Amount</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:left; padding-left:8px;">വിഭാഗം</th>
+              <th>Count × Rate</th>
+              <th style="text-align:right; padding-right:10px;">Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:left; padding-left:8px; font-weight:600;">Std. 5 Noonmeal Allowed Amount</td>
+              <td id="calcFormulaStd5">0 × ₹0.00</td>
+              <td class="amount-cell" id="allowedAmtStd5">₹ 0.00</td>
+            </tr>
+            <tr>
+              <td style="text-align:left; padding-left:8px; font-weight:600;">Std. 6 - 8 Noonmeal Allowed Amount</td>
+              <td id="calcFormulaStd6to8">0 × ₹0.00</td>
+              <td class="amount-cell" id="allowedAmtStd6to8">₹ 0.00</td>
+            </tr>
+            <tr style="background:#e1f5fe;">
+              <td style="text-align:left; padding-left:8px; font-weight:600; color:#01579b;">Milk Monthly Allowed Amount</td>
+              <td id="calcFormulaMilk">0 × ₹0.00</td>
+              <td class="amount-cell" style="color:#01579b;" id="allowedAmtMilk">₹ 0.00</td>
+            </tr>
+            <tr style="background:#fff3e0;">
+              <td style="text-align:left; padding-left:8px; font-weight:600; color:#bf360c;">Egg Monthly Allowed Amount</td>
+              <td id="calcFormulaEgg">0 × ₹0.00</td>
+              <td class="amount-cell" style="color:#bf360c;" id="allowedAmtEgg">₹ 0.00</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grand-total-box">
+          <span>Monthly Grand Total Allowed Amount</span>
+          <strong id="monthlyGrandTotalAllowed">₹ 0.00</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 6: EXPENDITURE (ADMIN ONLY) -->
+    <div id="expenditureView" class="hidden">
+      <div class="card">
+        <div class="card-title">💰 Expenditure (മാസാന്ത ചെലവ് കണക്കുകൾ)</div>
+
+        <div class="form-group">
+          <label for="expMonthSelect">മാസം തിരഞ്ഞെടുക്കുക (Select Month)</label>
+          <input type="month" id="expMonthSelect" onchange="onExpenditureMonthChange()">
+        </div>
+
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="stat-box">
+            <span>Allowed Total</span>
+            <strong id="expAllowedTotalDisplay">₹ 0.00</strong>
+          </div>
+          <div class="stat-box" style="background:#ffebee; border-color:#fecaca;">
+            <span>Total Expenditure</span>
+            <strong style="color:#c62828;" id="expSpentTotalDisplay">₹ 0.00</strong>
+          </div>
+          <div class="stat-box" style="background:#e8f5e9;">
+            <span>Balance</span>
+            <strong style="color:#1b5e20;" id="expBalanceDisplay">₹ 0.00</strong>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <h4>പുതിയ ചെലവ് രേഖപ്പെടുത്തുക (Add Expenditure)</h4>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="expDateInput">തീയതി (Date)</label>
+              <input type="date" id="expDateInput">
+            </div>
+            <div class="form-group">
+              <label for="expCategorySelect">വിഭാഗം (Category)</label>
+              <select id="expCategorySelect">
+                <option value="Provision (പലചരക്ക്)">Provision (പലചരക്ക്)</option>
+                <option value="Vegetables (പച്ചക്കറി)">Vegetables (പച്ചക്കറി)</option>
+                <option value="Milk (പാൽ)">Milk (പാൽ)</option>
+                <option value="Egg (മുട്ട)">Egg (മുട്ട)</option>
+                <option value="Fuel / Gas (ഗ്യാസ് / വിറക്)">Fuel / Gas (ഗ്യാസ് / വിറക്)</option>
+                <option value="Others (മറ്റുള്ളവ)">Others (മറ്റുള്ളവ)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="expParticularsInput">വിവരണം / ബിൽ നമ്പർ</label>
+              <input type="text" id="expParticularsInput" placeholder="ഉദാ: Bill No. 102 - പലചരക്ക്">
+            </div>
+            <div class="form-group">
+              <label for="expAmountInput">തുക (Amount ₹)</label>
+              <input type="number" id="expAmountInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+          </div>
+          <button type="button" class="btn" onclick="submitExpenditureEntry()">ചെലവ് സേവ് ചെയ്യുക (Save Expenditure)</button>
+        </div>
+
+        <div class="sub-heading">രേഖപ്പെടുത്തിയ ചെലവുകൾ (Expenditure List)</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th style="text-align:left; padding-left:6px;">Category / Details</th>
+                <th style="text-align:right; padding-right:6px;">Amount (₹)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="expenditureTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyhJKhqCjiyKXN-8GaUkqbl9vgQ5PZ5Ncd2Tx1sb26vt13ialBPd27SS1Qy7h1ZSShp/exec";
+  const STORAGE_KEY = "noonmeal_saved_session_v1";
+
+  let loginMode = 'Guest';
+  let currentUser = null;
+  let appData = null;
+  let loaderTimer = null;
+  let activeAbortController = null;
+  let isEditingExistingEntry = false;
+
+  let currentMonthlyStats = {
+    nm5Total: 0,
+    nm6to8Total: 0,
+    milkTotal: 0,
+    eggTotal: 0,
+    grandTotalAllowed: 0
+  };
+
+  function isAdminUser() {
+    return currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin';
   }
-}
 
-// ============================================================================
-// 1. INITIALIZE REQUIRED SHEETS AUTOMATICALLY IF MISSING
-// ============================================================================
-function ensureSheetsExist() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-
-  // Users Sheet: Mobile | Name | Role | AssignedDivision | Password
-  let userSheet = ss.getSheetByName(SHEET_NAMES.USERS);
-  if (!userSheet) {
-    userSheet = ss.insertSheet(SHEET_NAMES.USERS);
-    userSheet.appendRow(['Mobile', 'Name', 'Role', 'AssignedDivision', 'Password']);
-    userSheet.appendRow(['9876543210', 'Headmaster / Admin', 'Admin', 'ALL', '1234']);
+  function toNum(val) {
+    const n = Number(val);
+    return isNaN(n) ? 0 : n;
   }
 
-  // Class_Strength Sheet: Division | ClassTeacher | Boys | Girls | Total
-  let csSheet = ss.getSheetByName(SHEET_NAMES.CLASS_STRENGTH);
-  if (!csSheet) {
-    csSheet = ss.insertSheet(SHEET_NAMES.CLASS_STRENGTH);
-    csSheet.appendRow(['Division', 'ClassTeacher', 'Boys', 'Girls', 'Total']);
+  function formatCurrency(val) {
+    const num = toNum(val);
+    return '₹ ' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  // Daily_Attendance Sheet: Date | Division | Boys | Girls | Total | UpdatedBy | Mobile | Timestamp
-  let daSheet = ss.getSheetByName(SHEET_NAMES.DAILY_ATTENDANCE);
-  if (!daSheet) {
-    daSheet = ss.insertSheet(SHEET_NAMES.DAILY_ATTENDANCE);
-    daSheet.appendRow(['Date', 'Division', 'Boys', 'Girls', 'Total', 'UpdatedBy', 'Mobile', 'Timestamp']);
+  function saveUserSession(userObj) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj)); } catch (e) {}
   }
 
-  // Final_Strength Sheet:
-  // Col A: Date
-  // Col B: Division
-  // Col C: NM_Boys | Col D: NM_Girls | Col E: NM_Total
-  // Col F: Milk_Number | Col G: Milk_Boys | Col H: Milk_Girls | Col I: Milk_Total
-  // Col J: Egg_Number | Col K: Egg_Boys | Col L: Egg_Girls | Col M: Egg_Total
-  // Col N: UpdatedBy | Col O: Timestamp
-  let fsSheet = ss.getSheetByName(SHEET_NAMES.FINAL_STRENGTH);
-  if (!fsSheet) {
-    fsSheet = ss.insertSheet(SHEET_NAMES.FINAL_STRENGTH);
-    fsSheet.appendRow([
-      'Date', 'Division',
-      'NM_Boys', 'NM_Girls', 'NM_Total',
-      'Milk_Number', 'Milk_Boys', 'Milk_Girls', 'Milk_Total',
-      'Egg_Number', 'Egg_Boys', 'Egg_Girls', 'Egg_Total',
-      'UpdatedBy', 'Timestamp'
-    ]);
+  function getSavedUserSession() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return (parsed && parsed.mobile) ? parsed : null;
+    } catch (e) { return null; }
   }
 
-  // Settings Sheet: Key | Value
-  let setSheet = ss.getSheetByName(SHEET_NAMES.SETTINGS);
-  if (!setSheet) {
-    setSheet = ss.insertSheet(SHEET_NAMES.SETTINGS);
-    setSheet.appendRow(['Key', 'Value']);
-    setSheet.appendRow(['adminPassword', '1234']);
-    setSheet.appendRow(['editDisabledUntil', '']);
+  function clearUserSession() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
   }
-}
 
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
-function normalizeMobile(val) {
-  const digits = String(val || '').replace(/\D/g, '');
-  return digits.length > 10 ? digits.slice(-10) : digits;
-}
+  function applyLoggedInUI(userObj) {
+    currentUser = userObj;
+    document.getElementById('loginSection').classList.add('hidden');
+    document.getElementById('appSection').classList.remove('hidden');
+    document.getElementById('userNameDisplay').innerText = currentUser.name || '';
+    const displayRole = isAdminUser() ? 'Admin' : 'Teacher';
+    document.getElementById('userRoleDisplay').innerText = displayRole + ' | ' + (currentUser.mobile || '');
 
-function normalizeDateStr(val) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, TIMEZONE, 'yyyy-MM-dd');
-  }
-  const str = String(val).trim();
-  // Already yyyy-MM-dd
-  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-  // dd-MM-yyyy or dd/MM/yyyy
-  const dmy = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
-  if (dmy) {
-    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
-  }
-  const parsed = new Date(str);
-  if (!isNaN(parsed.getTime())) {
-    return Utilities.formatDate(parsed, TIMEZONE, 'yyyy-MM-dd');
-  }
-  return str;
-}
-
-function getTodayISO() {
-  return Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd');
-}
-
-function getDisplayDateML() {
-  return Utilities.formatDate(new Date(), TIMEZONE, 'dd-MM-yyyy (EEEE)');
-}
-
-function toNumber(val) {
-  const n = Number(val);
-  return isNaN(n) ? 0 : n;
-}
-
-function getSettingValue(key, defaultVal = '') {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.SETTINGS);
-  if (!sheet) return defaultVal;
-  const rows = sheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === key) {
-      return String(rows[i][1] !== undefined && rows[i][1] !== null ? rows[i][1] : defaultVal).trim();
+    if (isAdminUser()) {
+      document.getElementById('adminNavPill').classList.remove('hidden');
+      document.getElementById('monthlyNavPill').classList.remove('hidden');
+      document.getElementById('expenditureNavPill').classList.remove('hidden');
+      document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
+      document.getElementById('adminDivisionTableCard').classList.remove('hidden');
+      document.getElementById('adminTodaySummaryCard').classList.remove('hidden');
+      document.getElementById('guestDivisionListCard').classList.add('hidden');
+      document.getElementById('adminFinalWaChecksGroup').classList.remove('hidden');
+      document.getElementById('finalWaShareBtn').innerText = '📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക';
+    } else {
+      document.getElementById('adminNavPill').classList.add('hidden');
+      document.getElementById('monthlyNavPill').classList.add('hidden');
+      document.getElementById('expenditureNavPill').classList.add('hidden');
+      document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+      document.getElementById('adminDivisionTableCard').classList.add('hidden');
+      document.getElementById('adminTodaySummaryCard').classList.add('hidden');
+      document.getElementById('guestDivisionListCard').classList.remove('hidden');
+      document.getElementById('adminFinalWaChecksGroup').classList.add('hidden');
+      document.getElementById('finalWaShareBtn').innerText = '📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക';
     }
   }
-  return defaultVal;
-}
 
-function setSettingValue(key, value) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.SETTINGS);
-  const rows = sheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === key) {
-      sheet.getRange(i + 1, 2).setValue(value);
+  async function callApi(action, payload = {}) {
+    if (activeAbortController) {
+      try { activeAbortController.abort(); } catch (e) {}
+    }
+    const controller = new AbortController();
+    activeAbortController = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        redirect: "follow",
+        signal: controller.signal,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, ...payload })
+      });
+      clearTimeout(timeoutId);
+      const text = await response.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error("സെർവറിൽ നിന്ന് ശരിയായ മറുപടി ലഭിച്ചില്ല (Apps Script Deployment പരിശോധിക്കുക).");
+      }
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err.name === 'AbortError') {
+        throw new Error("സെർവർ പ്രതികരിക്കാൻ കൂടുതൽ സമയമെടുക്കുന്നു. വീണ്ടും ശ്രമിക്കുക.");
+      }
+      throw err;
+    } finally {
+      if (activeAbortController === controller) {
+        activeAbortController = null;
+      }
+    }
+  }
+
+  function showLoader(msg = 'ലോഡ് ചെയ്യുന്നു...') {
+    document.getElementById('loaderText').innerText = msg;
+    document.getElementById('loaderCancelBtn').classList.add('hidden');
+    document.getElementById('loader').classList.remove('hidden');
+    clearTimeout(loaderTimer);
+    loaderTimer = setTimeout(() => {
+      document.getElementById('loaderCancelBtn').classList.remove('hidden');
+    }, 5000);
+  }
+
+  function hideLoader() {
+    clearTimeout(loaderTimer);
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('loaderCancelBtn').classList.add('hidden');
+  }
+
+  function cancelLoading() {
+    if (activeAbortController) {
+      try { activeAbortController.abort(); } catch (e) {}
+      activeAbortController = null;
+    }
+    hideLoader();
+  }
+
+  function setLoginMode(mode) {
+    loginMode = mode;
+    document.getElementById('tabGuest').classList.toggle('active', mode === 'Guest');
+    document.getElementById('tabAdmin').classList.toggle('active', mode === 'Admin');
+    document.getElementById('mobileLabel').innerText = mode === 'Guest'
+      ? 'അധ്യാപകന്റെ മൊബൈൽ നമ്പർ (10 അക്കം)'
+      : 'Admin മൊബൈൽ നമ്പർ (10 അക്കം)';
+    
+    const passGroup = document.getElementById('adminPasswordGroup');
+    if (mode === 'Admin') {
+      passGroup.classList.remove('hidden');
+    } else {
+      passGroup.classList.add('hidden');
+      document.getElementById('adminPasswordInput').value = '';
+    }
+    document.getElementById('loginError').innerText = '';
+  }
+
+  async function handleLogin() {
+    const rawMobile = document.getElementById('mobileInput').value || '';
+    const digits = rawMobile.replace(/\D/g, '');
+    const mobile = digits.length > 10 ? digits.slice(-10) : digits;
+    const password = document.getElementById('adminPasswordInput').value.trim();
+
+    if (mobile.length < 10) {
+      document.getElementById('loginError').innerText = 'ദയവായി 10 അക്ക മൊബൈൽ നമ്പർ നൽകുക.';
       return;
     }
-  }
-  sheet.appendRow([key, value]);
-}
 
-function getEditLockStatus() {
-  const untilStr = getSettingValue('editDisabledUntil', '');
-  if (!untilStr) {
-    return { isEditDisabled: false, disabledUntilText: '' };
-  }
-  const untilMs = Number(untilStr);
-  const nowMs = Date.now();
-  if (!isNaN(untilMs) && nowMs < untilMs) {
-    const untilDate = new Date(untilMs);
-    const formatted = Utilities.formatDate(untilDate, TIMEZONE, 'dd-MM-yyyy hh:mm a');
-    return { isEditDisabled: true, disabledUntilText: formatted };
-  } else {
-    // Auto-unlock expired (after 8:00 AM next day)
-    setSettingValue('editDisabledUntil', '');
-    return { isEditDisabled: false, disabledUntilText: '' };
-  }
-}
-
-// ============================================================================
-// 2. VERIFY LOGIN (TEACHER / ADMIN)
-// ============================================================================
-function handleVerifyLogin(data) {
-  const inputMobile = normalizeMobile(data.mobile);
-  const loginType = String(data.loginType || 'Guest').trim();
-  const inputPassword = String(data.password || '').trim();
-
-  if (inputMobile.length < 10) {
-    return { success: false, message: 'ദയവായി 10 അക്ക മൊബൈൽ നമ്പർ നൽകുക.' };
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const userSheet = ss.getSheetByName(SHEET_NAMES.USERS);
-  const rows = userSheet.getDataRange().getValues();
-
-  let matchedUser = null;
-  for (let i = 1; i < rows.length; i++) {
-    const rowMobile = normalizeMobile(rows[i][0]);
-    if (rowMobile === inputMobile) {
-      matchedUser = {
-        rowIndex: i + 1,
-        mobile: rowMobile,
-        name: String(rows[i][1] || 'Teacher').trim(),
-        role: String(rows[i][2] || 'Teacher').trim(),
-        assignedDivision: String(rows[i][3] || 'ALL').trim(),
-        sheetPassword: String(rows[i][4] || '').trim()
-      };
-      break;
+    if (loginMode === 'Admin' && !password) {
+      document.getElementById('loginError').innerText = 'ദയവായി Admin Password നൽകുക.';
+      return;
     }
-  }
 
-  if (!matchedUser) {
-    return { success: false, message: 'ഈ മൊബൈൽ നമ്പർ രജിസ്റ്റർ ചെയ്തിട്ടില്ല.' };
-  }
+    document.getElementById('loginError').innerText = '';
+    showLoader('ലോഗിൻ പരിശോധിക്കുന്നു...');
+    try {
+      const res = await callApi('verifyLogin', {
+        mobile: mobile,
+        loginType: loginMode,
+        password: loginMode === 'Admin' ? password : ''
+      });
+      if (res && res.success && res.user) {
+        const userRoleLower = String(res.user.role || '').trim().toLowerCase();
+        if (loginMode !== 'Admin' && userRoleLower === 'admin') {
+          hideLoader();
+          document.getElementById('loginError').innerText = 'ഇത് Admin നമ്പറാണ്. Teacher Login വഴി പ്രവേശിക്കാൻ കഴിയില്ല; ദയവായി Admin Login തിരഞ്ഞെടുക്കുക.';
+          return;
+        }
 
-  const isAdmin = matchedUser.role.toLowerCase() === 'admin';
-
-  if (loginType === 'Admin') {
-    if (!isAdmin) {
-      return { success: false, message: 'ഈ നമ്പറിന് Admin അനുമതിയില്ല. Teacher Login തിരഞ്ഞെടുക്കുക.' };
-    }
-    const globalAdminPass = getSettingValue('adminPassword', '1234');
-    const validPass = matchedUser.sheetPassword || globalAdminPass;
-    if (inputPassword !== validPass) {
-      return { success: false, message: 'Admin Password തെറ്റാണ്. വീണ്ടും ശ്രമിക്കുക.' };
-    }
-  } else {
-    if (isAdmin) {
-      return { success: false, message: 'ഇത് Admin നമ്പറാണ്. ദയവായി Admin Login വഴി പ്രവേശിക്കുക.' };
-    }
-  }
-
-  return {
-    success: true,
-    user: {
-      mobile: matchedUser.mobile,
-      name: matchedUser.name,
-      role: isAdmin ? 'Admin' : 'Teacher',
-      assignedDivision: matchedUser.assignedDivision || 'ALL'
-    }
-  };
-}
-
-// ============================================================================
-// 3. GET DASHBOARD DATA
-// ============================================================================
-function handleGetDashboardData() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const activeDate = getTodayISO();
-  const displayDate = getDisplayDateML();
-  const lockStatus = getEditLockStatus();
-
-  // 1) Read Class_Strength
-  const csSheet = ss.getSheetByName(SHEET_NAMES.CLASS_STRENGTH);
-  const csRows = csSheet.getDataRange().getValues();
-  const classStrength = [];
-  for (let i = 1; i < csRows.length; i++) {
-    const div = String(csRows[i][0] || '').trim();
-    if (!div) continue;
-    const teacher = String(csRows[i][1] || '').trim();
-    const boys = toNumber(csRows[i][2]);
-    const girls = toNumber(csRows[i][3]);
-    const total = csRows[i][4] !== '' && csRows[i][4] !== null ? toNumber(csRows[i][4]) : (boys + girls);
-    classStrength.push({
-      division: div,
-      teacher: teacher,
-      boys: boys,
-      girls: girls,
-      total: total
-    });
-  }
-
-  // 2) Read Daily_Attendance
-  const daSheet = ss.getSheetByName(SHEET_NAMES.DAILY_ATTENDANCE);
-  const daRows = daSheet.getDataRange().getValues();
-  const attendanceByDate = {};
-  const dateSet = new Set([activeDate]);
-
-  for (let i = 1; i < daRows.length; i++) {
-    const dStr = normalizeDateStr(daRows[i][0]);
-    const div = String(daRows[i][1] || '').trim();
-    if (!dStr || !div) continue;
-
-    dateSet.add(dStr);
-    if (!attendanceByDate[dStr]) attendanceByDate[dStr] = {};
-
-    const b = toNumber(daRows[i][2]);
-    const g = toNumber(daRows[i][3]);
-    const t = daRows[i][4] !== '' && daRows[i][4] !== null ? toNumber(daRows[i][4]) : (b + g);
-
-    attendanceByDate[dStr][div] = {
-      boys: b,
-      girls: g,
-      total: t,
-      updatedBy: String(daRows[i][5] || '').trim()
-    };
-  }
-
-  const submittedMap = attendanceByDate[activeDate] || {};
-  const pendingDivisions = classStrength
-    .map(c => c.division)
-    .filter(div => !submittedMap[div]);
-
-  let todayBoys = 0, todayGirls = 0, todayTotal = 0;
-  Object.values(submittedMap).forEach(rec => {
-    todayBoys += toNumber(rec.boys);
-    todayGirls += toNumber(rec.girls);
-    todayTotal += toNumber(rec.total);
-  });
-
-  // 3) Read Final_Strength (Cols A to O)
-  // A(0): Date, B(1): Division,
-  // C(2): NM_Boys, D(3): NM_Girls, E(4): NM_Total,
-  // F(5): Milk_Number, G(6): Milk_Boys, H(7): Milk_Girls, I(8): Milk_Total,
-  // J(9): Egg_Number, K(10): Egg_Boys, L(11): Egg_Girls, M(12): Egg_Total,
-  // N(13): UpdatedBy
-  const fsSheet = ss.getSheetByName(SHEET_NAMES.FINAL_STRENGTH);
-  const fsRows = fsSheet.getDataRange().getValues();
-  const finalByDateDiv = {};
-
-  for (let i = 1; i < fsRows.length; i++) {
-    const dStr = normalizeDateStr(fsRows[i][0]);
-    const div = String(fsRows[i][1] || 'ALL').trim() || 'ALL';
-    if (!dStr) continue;
-
-    dateSet.add(dStr);
-    if (!finalByDateDiv[dStr]) finalByDateDiv[dStr] = {};
-
-    const nmB = toNumber(fsRows[i][2]);
-    const nmG = toNumber(fsRows[i][3]);
-    const nmT = (fsRows[i][4] !== '' && fsRows[i][4] !== null) ? toNumber(fsRows[i][4]) : (nmB + nmG);
-
-    const milkNum = fsRows[i][5] !== undefined && fsRows[i][5] !== null ? String(fsRows[i][5]).trim() : '';
-    const milkB = toNumber(fsRows[i][6]);
-    const milkG = toNumber(fsRows[i][7]);
-    const milkT = (fsRows[i][8] !== '' && fsRows[i][8] !== null) ? toNumber(fsRows[i][8]) : (milkB + milkG);
-
-    const eggNum = fsRows[i][9] !== undefined && fsRows[i][9] !== null ? String(fsRows[i][9]).trim() : '';
-    const eggB = toNumber(fsRows[i][10]);
-    const eggG = toNumber(fsRows[i][11]);
-    const eggT = (fsRows[i][12] !== '' && fsRows[i][12] !== null) ? toNumber(fsRows[i][12]) : (eggB + eggG);
-
-    finalByDateDiv[dStr][div] = {
-      division: div,
-      nmBoys: nmB,
-      nmGirls: nmG,
-      nmTotal: nmT,
-      milkNumber: milkNum,
-      milkBoys: milkB,
-      milkGirls: milkG,
-      milkTotal: milkT,
-      eggNumber: eggNum,
-      eggBoys: eggB,
-      eggGirls: eggG,
-      eggTotal: eggT,
-      updatedBy: String(fsRows[i][13] || '').trim()
-    };
-  }
-
-  const allDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
-
-  return {
-    success: true,
-    activeDate: activeDate,
-    displayDate: displayDate,
-    classStrength: classStrength,
-    submittedMap: submittedMap,
-    pendingDivisions: pendingDivisions,
-    todaySummary: {
-      boys: todayBoys,
-      girls: todayGirls,
-      total: todayTotal
-    },
-    attendanceByDate: attendanceByDate,
-    finalByDateDiv: finalByDateDiv,
-    allDates: allDates,
-    isEditDisabled: lockStatus.isEditDisabled,
-    disabledUntilText: lockStatus.disabledUntilText
-  };
-}
-
-// ============================================================================
-// 4. SAVE / UPDATE DAILY ATTENDANCE (TEACHER & ADMIN)
-// ============================================================================
-function handleSaveAttendance(data) {
-  const targetDate = normalizeDateStr(data.date) || getTodayISO();
-  const division = String(data.division || '').trim();
-  const boys = toNumber(data.boys);
-  const girls = toNumber(data.girls);
-  const total = boys + girls;
-  const userName = String(data.userName || '').trim();
-  const mobile = normalizeMobile(data.mobile);
-  const isAdmin = Boolean(data.isAdmin);
-
-  if (!division) {
-    return { success: false, message: 'Class Division തിരഞ്ഞെടുക്കുക.' };
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const daSheet = ss.getSheetByName(SHEET_NAMES.DAILY_ATTENDANCE);
-  const rows = daSheet.getDataRange().getValues();
-  const timestamp = Utilities.formatDate(new Date(), TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
-
-  let existingRowIndex = -1;
-  for (let i = 1; i < rows.length; i++) {
-    if (normalizeDateStr(rows[i][0]) === targetDate && String(rows[i][1]).trim() === division) {
-      existingRowIndex = i + 1;
-      break;
-    }
-  }
-
-  if (existingRowIndex > 0) {
-    if (!isAdmin) {
-      const lockStatus = getEditLockStatus();
-      if (lockStatus.isEditDisabled) {
-        return { success: false, message: 'Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്. അപ്ഡേറ്റ് ചെയ്യാൻ കഴിയില്ല.' };
+        const userToStore = { ...res.user, mobile: res.user.mobile || mobile };
+        saveUserSession(userToStore);
+        applyLoggedInUI(userToStore);
+        await loadDashboard();
+      } else {
+        hideLoader();
+        document.getElementById('loginError').innerText = (res && res.message) ? res.message : 'ലോഗിൻ പരാജയപ്പെട്ടു. നമ്പറും പാസ്‌വേഡും പരിശോധിക്കുക.';
       }
+    } catch (err) {
+      hideLoader();
+      document.getElementById('loginError').innerText = 'സെർവറുമായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല: ' + (err.message || 'Network Error');
     }
-    daSheet.getRange(existingRowIndex, 3, 1, 6).setValues([[boys, girls, total, userName, mobile, timestamp]]);
-    return { success: true, message: `${division} ക്ലാസ്സിന്റെ ഹാജർ വിജയകരമായി അപ്ഡേറ്റ് ചെയ്തു!` };
-  } else {
-    daSheet.appendRow([targetDate, division, boys, girls, total, userName, mobile, timestamp]);
-    return { success: true, message: `${division} ക്ലാസ്സിന്റെ ഹാജർ വിജയകരമായി സേവ് ചെയ്തു!` };
   }
-}
 
-// ============================================================================
-// 5. COPY ALL DIVISIONS FROM DAILY_ATTENDANCE TO FINAL_STRENGTH (COLS C, D, E)
-// ============================================================================
-function handleCopyDailyToFinalStrength(data) {
-  const targetDate = normalizeDateStr(data.date) || getTodayISO();
-  const userName = String(data.userName || 'Admin').trim();
+  async function toggleGuestEditLock(disable) {
+    const confirmMsg = disable
+      ? 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ Disable ചെയ്യണോ? (അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് തനിയെ Enable ആകും)'
+      : 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ ഇപ്പോൾ Enable ചെയ്യണോ?';
+    if (!confirm(confirmMsg)) return;
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const daSheet = ss.getSheetByName(SHEET_NAMES.DAILY_ATTENDANCE);
-  const fsSheet = ss.getSheetByName(SHEET_NAMES.FINAL_STRENGTH);
+    showLoader(disable ? 'Edit Disable ചെയ്യുന്നു...' : 'Edit Enable ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('setEditLock', { disable: disable });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('മാറ്റം വരുത്തുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
 
-  const daRows = daSheet.getDataRange().getValues();
-  const dailyEntries = [];
+  async function updateAdminPassword() {
+    const newPass = document.getElementById('newAdminPass').value.trim();
+    const confirmPass = document.getElementById('confirmAdminPass').value.trim();
 
-  for (let i = 1; i < daRows.length; i++) {
-    if (normalizeDateStr(daRows[i][0]) === targetDate) {
-      const div = String(daRows[i][1] || '').trim();
-      if (div) {
-        dailyEntries.push({
-          division: div,
-          boys: toNumber(daRows[i][2]),
-          girls: toNumber(daRows[i][3])
+    if (!newPass || newPass.length < 4) {
+      alert('കുറഞ്ഞത് 4 അക്ഷരങ്ങളോ അക്കങ്ങളോ ഉള്ള പാസ്‌വേഡ് നൽകുക.');
+      return;
+    }
+    if (newPass !== confirmPass) {
+      alert('നൽകിയ രണ്ട് പാസ്‌വേഡുകളും തമ്മിൽ പൊരുത്തപ്പെടുന്നില്ല.');
+      return;
+    }
+
+    showLoader('പാസ്‌വേഡ് അപ്ഡേറ്റ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('setAdminPassword', {
+        mobile: currentUser.mobile,
+        newPassword: newPass
+      });
+      hideLoader();
+      alert((res && res.message) ? res.message : 'പാസ്‌വേഡ് വിജയകരമായി സേവ് ചെയ്തു.');
+      if (res && res.success) {
+        document.getElementById('newAdminPass').value = '';
+        document.getElementById('confirmAdminPass').value = '';
+      }
+    } catch (err) {
+      hideLoader();
+      alert('പാസ്‌വേഡ് സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
+    }
+  }
+
+  function logout() {
+    cancelLoading();
+    clearUserSession();
+    currentUser = null;
+    isEditingExistingEntry = false;
+    document.getElementById('appSection').classList.add('hidden');
+    document.getElementById('loginSection').classList.remove('hidden');
+    document.getElementById('adminNavPill').classList.add('hidden');
+    document.getElementById('monthlyNavPill').classList.add('hidden');
+    document.getElementById('expenditureNavPill').classList.add('hidden');
+    document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+    document.getElementById('adminDivisionTableCard').classList.add('hidden');
+    document.getElementById('adminTodaySummaryCard').classList.add('hidden');
+    document.getElementById('guestDivisionListCard').classList.add('hidden');
+    document.getElementById('adminFinalWaChecksGroup').classList.remove('hidden');
+    document.getElementById('mobileInput').value = '';
+    document.getElementById('adminPasswordInput').value = '';
+    document.getElementById('loginError').innerText = '';
+    showView('entryView', document.getElementById('navEntryPill'));
+  }
+
+  async function loadDashboard() {
+    showLoader('ഡാറ്റ ലോഡ് ചെയ്യുന്നു...');
+    try {
+      appData = await callApi('getDashboardData');
+      renderAll();
+    } catch (err) {
+      alert('ഡാറ്റ ലോഡ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function compareClassDivision(a, b) {
+    const strA = String(a || '').trim();
+    const strB = String(b || '').trim();
+    const matchA = strA.match(/^(\d+)(.*)$/);
+    const matchB = strB.match(/^(\d+)(.*)$/);
+    if (matchA && matchB) {
+      const numA = parseInt(matchA[1], 10);
+      const numB = parseInt(matchB[1], 10);
+      if (numA !== numB) return numA - numB;
+      return matchA[2].localeCompare(matchB[2]);
+    }
+    return strA.localeCompare(strB);
+  }
+
+  function formatDateDDMMYYYY(isoDate) {
+    if (!isoDate) return '';
+    const parts = String(isoDate).split('-');
+    if (parts.length === 3) {
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return isoDate;
+  }
+
+  function shareWhatsAppReport(mode) {
+    if (!appData) {
+      alert('ഡാറ്റ ലോഡ് ആയിട്ടില്ല.');
+      return;
+    }
+
+    const targetDate = (mode === 'selected')
+      ? (document.getElementById('finalDateSelect').value || appData.activeDate)
+      : appData.activeDate;
+
+    const formattedDate = formatDateDDMMYYYY(targetDate);
+    const attendanceByDate = appData.attendanceByDate || {};
+    const finalByDateDiv = appData.finalByDateDiv || {};
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
+
+    const dateDivMap = attendanceByDate[targetDate] || {};
+    const dateFinalMap = finalByDateDiv[targetDate] || {};
+
+    if (!isAdminUser()) {
+      const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
+      const targetDivs = (assignedDiv && assignedDiv !== 'ALL')
+        ? [assignedDiv]
+        : classStrength.map(c => c.division);
+
+      let msg = `🍛 *NOONMEAL ATTENDANCE*\n`;
+      msg += `📅 *Date:* ${formattedDate}\n`;
+      msg += `------------------------\n`;
+
+      let hasTeacherData = false;
+      targetDivs.forEach(div => {
+        const finalRec = dateFinalMap[div];
+        const dailyRec = dateDivMap[div];
+        const clsInfo = classStrength.find(c => c.division === div);
+
+        if (finalRec) {
+          hasTeacherData = true;
+          const mBoys = toNum(finalRec.milkBoys);
+          const mGirls = toNum(finalRec.milkGirls);
+          const mTot = (finalRec.milkTotal !== undefined && finalRec.milkTotal !== '' && finalRec.milkTotal !== null)
+            ? toNum(finalRec.milkTotal) : (mBoys + mGirls);
+
+          const eBoys = toNum(finalRec.eggBoys);
+          const eGirls = toNum(finalRec.eggGirls);
+          const eTot = (finalRec.eggTotal !== undefined && finalRec.eggTotal !== '' && finalRec.eggTotal !== null)
+            ? toNum(finalRec.eggTotal) : (eBoys + eGirls);
+
+          msg += `*Class ${div}*\n`;
+          if (clsInfo) {
+            msg += `Roll: B: ${clsInfo.boys} | G: ${clsInfo.girls} | Tot: ${clsInfo.total}\n`;
+          }
+          msg += `Noonmeal: B: ${toNum(finalRec.nmBoys)} | G: ${toNum(finalRec.nmGirls)} | *Tot: ${toNum(finalRec.nmTotal) || (toNum(finalRec.nmBoys) + toNum(finalRec.nmGirls))}*\n`;
+          if (mTot > 0) {
+            msg += `Milk${finalRec.milkNumber ? ' (' + finalRec.milkNumber + ')' : ''}: B: ${mBoys} | G: ${mGirls} | Tot: ${mTot}\n`;
+          }
+          if (eTot > 0) {
+            msg += `Egg${finalRec.eggNumber ? ' (' + finalRec.eggNumber + ')' : ''}: B: ${eBoys} | G: ${eGirls} | Tot: ${eTot}\n`;
+          }
+          msg += `------------------------\n`;
+        } else if (dailyRec) {
+          hasTeacherData = true;
+          msg += `*Class ${div}*\n`;
+          if (clsInfo) {
+            msg += `Roll: B: ${clsInfo.boys} | G: ${clsInfo.girls} | Tot: ${clsInfo.total}\n`;
+          }
+          msg += `Present: Boys: ${dailyRec.boys} | Girls: ${dailyRec.girls} | *Total: ${dailyRec.total}*\n`;
+          msg += `------------------------\n`;
+        }
+      });
+
+      if (!hasTeacherData) {
+        alert('ഈ തീയതിയിൽ നിങ്ങളുടെ ക്ലാസ്സിന്റെ ഹാജർ വിവരങ്ങൾ രേഖപ്പെടുത്തിയിട്ടില്ല.');
+        return;
+      }
+
+      const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg.trim())}`;
+      window.open(whatsappUrl, '_blank');
+      return;
+    }
+
+    const selectorClass = (mode === 'selected') ? '.wa-cls-selected:checked' : '.wa-cls-today:checked';
+    const selectedClasses = Array.from(document.querySelectorAll(selectorClass)).map(cb => cb.value);
+
+    if (selectedClasses.length === 0) {
+      alert('ദയവായി WhatsApp വഴി ഷെയർ ചെയ്യേണ്ട ഒന്നോ അതിലധികമോ ക്ലാസ്സുകൾ (Class 5, 6, 7, 8) തിരഞ്ഞെടുക്കുക.');
+      return;
+    }
+
+    let msg = `🍛 *NOONMEAL ATTENDANCE*\n`;
+    msg += `📅 *Date:* ${formattedDate}\n`;
+    msg += `------------------------\n`;
+
+    let grandB = 0;
+    let grandG = 0;
+    let hasAnyData = false;
+
+    selectedClasses.forEach(clsNum => {
+      let cBoys = 0;
+      let cGirls = 0;
+
+      const allDivs = new Set([
+        ...Object.keys(dateDivMap),
+        ...Object.keys(dateFinalMap).filter(k => k !== 'ALL')
+      ]);
+
+      allDivs.forEach(divName => {
+        const cleanDiv = String(divName).trim();
+        if (cleanDiv.startsWith(clsNum)) {
+          if (dateFinalMap[divName]) {
+            cBoys += toNum(dateFinalMap[divName].nmBoys);
+            cGirls += toNum(dateFinalMap[divName].nmGirls);
+            hasAnyData = true;
+          } else if (dateDivMap[divName]) {
+            cBoys += toNum(dateDivMap[divName].boys);
+            cGirls += toNum(dateDivMap[divName].girls);
+            hasAnyData = true;
+          }
+        }
+      });
+
+      const cTot = cBoys + cGirls;
+      grandB += cBoys;
+      grandG += cGirls;
+
+      msg += `*Class ${clsNum}:* Boys: ${cBoys} | Girls: ${cGirls} | *Total: ${cTot}*\n`;
+    });
+
+    if (!hasAnyData) {
+      alert('തിരഞ്ഞെടുത്ത ക്ലാസ്സുകളിൽ ഈ തീയതിയിൽ ഹാജർ വിവരങ്ങൾ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.');
+      return;
+    }
+
+    msg += `------------------------\n`;
+    msg += `*Total (${selectedClasses.map(c => 'Class ' + c).join(', ')}):*\n`;
+    msg += `Boys: *${grandB}* | Girls: *${grandG}* | *Grand Total: ${grandB + grandG}*`;
+
+    const encodedText = encodeURIComponent(msg);
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+    window.open(whatsappUrl, '_blank');
+  }
+
+  function renderAdminDivisionTable() {
+    if (!isAdminUser() || !appData) return;
+
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
+    const submittedMap = appData.submittedMap || {};
+    const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+
+    let tbodyHtml = '';
+    let totB = 0, totG = 0, totAll = 0;
+
+    sortedCS.forEach(cls => {
+      const div = cls.division;
+      const saved = submittedMap[div];
+      const bVal = saved ? toNum(saved.boys) : 0;
+      const gVal = saved ? toNum(saved.girls) : 0;
+      const tVal = saved ? (toNum(saved.total) || (bVal + gVal)) : 0;
+
+      if (saved) {
+        totB += bVal;
+        totG += gVal;
+        totAll += tVal;
+      }
+
+      const statusHtml = saved
+        ? `<span class="status-pill-done">✅ Saved</span>`
+        : `<span class="status-pill-pending">⏳ Pending</span>`;
+
+      tbodyHtml += `
+        <tr style="${saved ? 'background:#f1f8e9;' : ''}">
+          <td><strong>${div}</strong></td>
+          <td>${saved ? bVal : '-'}</td>
+          <td>${saved ? gVal : '-'}</td>
+          <td><strong>${saved ? tVal : '-'}</strong></td>
+          <td>${statusHtml}</td>
+        </tr>
+      `;
+    });
+
+    tbodyHtml += `
+      <tr style="background:#cde8e1; font-weight:700;">
+        <td>Total</td>
+        <td>${totB}</td>
+        <td>${totG}</td>
+        <td>${totAll}</td>
+        <td>${Object.keys(submittedMap).length}/${sortedCS.length}</td>
+      </tr>
+    `;
+
+    document.getElementById('adminDivisionTableBody').innerHTML = tbodyHtml;
+  }
+
+  function renderGuestDivisionTable() {
+    if (isAdminUser() || !appData) return;
+
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
+    const submittedMap = appData.submittedMap || {};
+    const isEditDisabled = Boolean(appData.isEditDisabled);
+    const disabledUntilText = appData.disabledUntilText || '';
+
+    const bannerEl = document.getElementById('guestEditStatusBanner');
+    if (isEditDisabled) {
+      bannerEl.innerHTML = `<div class="lock-banner">🔒 Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്. അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് (${disabledUntilText}) തനിയെ Enable ആകും.</div>`;
+    } else {
+      bannerEl.innerHTML = '';
+    }
+
+    const divs5to8 = classStrength
+      .filter(c => /^[5678]/.test(String(c.division || '').trim()))
+      .sort((a, b) => compareClassDivision(a.division, b.division));
+
+    const listToRender = divs5to8.length > 0
+      ? divs5to8
+      : [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+
+    let tbodyHtml = '';
+    listToRender.forEach(cls => {
+      const div = cls.division;
+      const saved = submittedMap[div];
+      const bVal = saved ? saved.boys : 0;
+      const gVal = saved ? saved.girls : 0;
+      const tVal = saved ? saved.total : 0;
+
+      let actionHtml = '-';
+      if (saved) {
+        if (isEditDisabled) {
+          actionHtml = `<button type="button" class="btn btn-sm" disabled title="Edit Disabled by Admin">Edit</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn btn-sm" onclick="startEditDivision('${div}')">Edit</button>`;
+        }
+      }
+
+      tbodyHtml += `
+        <tr style="${saved ? 'background:#f1f8e9;' : ''}">
+          <td><strong>${div}</strong></td>
+          <td>${bVal}</td>
+          <td>${gVal}</td>
+          <td><strong>${tVal}</strong></td>
+          <td>${actionHtml}</td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('guestDivisionTableBody').innerHTML = tbodyHtml;
+  }
+
+  function startEditDivision(div) {
+    if (!isAdminUser() && appData && appData.isEditDisabled) {
+      alert('Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്.');
+      return;
+    }
+    const select = document.getElementById('divisionSelect');
+    select.value = div;
+    isEditingExistingEntry = true;
+    onDivisionChange(true);
+    document.getElementById('entryView').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('boysInput').focus();
+  }
+
+  function renderAll() {
+    if (!appData) return;
+
+    const pendingDivs = Array.isArray(appData.pendingDivisions) ? appData.pendingDivisions : [];
+    const classStrength = Array.isArray(appData.classStrength) ? appData.classStrength : [];
+    const submittedMap = appData.submittedMap || {};
+    const todaySummary = appData.todaySummary || { boys: 0, girls: 0, total: 0 };
+    const allDates = Array.isArray(appData.allDates) ? appData.allDates : [];
+    const activeDate = appData.activeDate || new Date().toISOString().slice(0, 10);
+    const activeMonth = activeDate.slice(0, 7);
+
+    document.getElementById('entryDateDisplay').value = appData.displayDate || activeDate;
+    document.getElementById('todayBadge').innerText = activeDate;
+
+    const pendingEl = document.getElementById('pendingList');
+    if (pendingDivs.length === 0) {
+      pendingEl.innerHTML = '<span class="badge badge-done">എല്ലാ ഡിവിഷനുകളും എൻട്രി പൂർത്തിയാക്കി!</span>';
+    } else {
+      pendingEl.innerHTML = pendingDivs.map(d => `<span class="badge">${d}</span>`).join('');
+    }
+
+    const select = document.getElementById('divisionSelect');
+    const prevSelectedDiv = select.value;
+    select.innerHTML = '';
+    const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+    sortedCS.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.division;
+      const isDone = submittedMap[item.division] ? ' ✅' : ' (Pending)';
+      opt.text = item.division + isDone;
+      select.appendChild(opt);
+    });
+
+    if (prevSelectedDiv && sortedCS.some(c => c.division === prevSelectedDiv)) {
+      select.value = prevSelectedDiv;
+    } else if (currentUser && currentUser.assignedDivision && currentUser.assignedDivision !== 'ALL') {
+      select.value = currentUser.assignedDivision;
+    }
+    onDivisionChange(false);
+
+    if (isAdminUser()) {
+      renderAdminDivisionTable();
+      document.getElementById('sumBoys').innerText = todaySummary.boys || 0;
+      document.getElementById('sumGirls').innerText = todaySummary.girls || 0;
+      document.getElementById('sumTotal').innerText = todaySummary.total || 0;
+
+      const lockStatusEl = document.getElementById('adminEditLockStatus');
+      if (appData.isEditDisabled) {
+        lockStatusEl.innerHTML = `<div class="lock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Disabled</strong> (അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് തനിയെ Enable ആകും: ${appData.disabledUntilText})</div>`;
+      } else {
+        lockStatusEl.innerHTML = `<div class="unlock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Enabled</strong> (അധ്യാപകർക്ക് Edit ബട്ടൺ ഉപയോഗിക്കാം)</div>`;
+      }
+
+      const monthlyInput = document.getElementById('monthlySelectInput');
+      if (!monthlyInput.value) monthlyInput.value = activeMonth;
+
+      const expMonthInput = document.getElementById('expMonthSelect');
+      if (!expMonthInput.value) expMonthInput.value = activeMonth;
+
+      const expDateInput = document.getElementById('expDateInput');
+      if (!expDateInput.value) expDateInput.value = activeDate;
+
+      const rates = appData.allowedRates || {};
+      document.getElementById('rateStd5').value = rates.std5Rate !== undefined && rates.std5Rate !== '' ? rates.std5Rate : '';
+      document.getElementById('rateStd6to8').value = rates.std6to8Rate !== undefined && rates.std6to8Rate !== '' ? rates.std6to8Rate : '';
+      document.getElementById('rateMilk').value = rates.milkRate !== undefined && rates.milkRate !== '' ? rates.milkRate : '';
+      document.getElementById('rateEgg').value = rates.eggRate !== undefined && rates.eggRate !== '' ? rates.eggRate : '';
+
+      renderMonthlyAttendance();
+      renderExpenditureView();
+    } else {
+      renderGuestDivisionTable();
+    }
+
+    const adminDateSel = document.getElementById('adminDateSelect');
+    const prevAdminDate = adminDateSel.value;
+    adminDateSel.innerHTML = '';
+    const dateOptions = allDates.length > 0 ? allDates : [activeDate];
+    dateOptions.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.text = d;
+      adminDateSel.appendChild(opt);
+    });
+    if (prevAdminDate && dateOptions.includes(prevAdminDate)) {
+      adminDateSel.value = prevAdminDate;
+    } else {
+      adminDateSel.value = activeDate;
+    }
+    onAdminDateChange();
+
+    let csHtml = '';
+    let totB = 0, totG = 0, totAll = 0;
+    sortedCS.forEach(r => {
+      totB += toNum(r.boys);
+      totG += toNum(r.girls);
+      totAll += toNum(r.total);
+      const teacherName = r.teacher || r.classTeacher || r.teacherName || '-';
+      csHtml += `
+        <tr>
+          <td><strong>${r.division}</strong></td>
+          <td style="text-align:left; padding-left:8px;">${teacherName}</td>
+          <td>${r.boys}</td>
+          <td>${r.girls}</td>
+          <td><strong>${r.total}</strong></td>
+        </tr>`;
+    });
+    csHtml += `
+      <tr style="background:#cde8e1; font-weight:700;">
+        <td>Total</td>
+        <td></td>
+        <td>${totB}</td>
+        <td>${totG}</td>
+        <td>${totAll}</td>
+      </tr>`;
+    document.getElementById('classStrengthBody').innerHTML = csHtml;
+
+    const dateInput = document.getElementById('finalDateSelect');
+    if (!dateInput.value) {
+      dateInput.value = activeDate;
+    }
+    dateInput.removeAttribute('min');
+    dateInput.removeAttribute('max');
+
+    renderFinalAttendanceDetails();
+  }
+
+  // ==========================================================================
+  // MONTHLY ATTENDANCE & ALLOWED AMOUNT CALCULATIONS (ADMIN)
+  // ==========================================================================
+  function computeMonthlyTotalsForMonth(selectedMonth) {
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    let nm5B = 0, nm5G = 0, nm5T = 0;
+    let nm6to8B = 0, nm6to8G = 0, nm6to8T = 0;
+    let milkB = 0, milkG = 0, milkT = 0;
+    let eggB = 0, eggG = 0, eggT = 0;
+
+    Object.entries(finalByDateDiv).forEach(([dateStr, dateDivMap]) => {
+      if (!String(dateStr).startsWith(selectedMonth)) return;
+
+      const divEntries = Object.entries(dateDivMap).filter(([div]) => String(div).trim() !== 'ALL');
+      const allRec = dateDivMap['ALL'] || null;
+
+      if (divEntries.length > 0) {
+        divEntries.forEach(([divName, rec]) => {
+          const cleanDiv = String(divName).trim();
+          const nb = toNum(rec.nmBoys);
+          const ng = toNum(rec.nmGirls);
+          const nt = (rec.nmTotal !== undefined && rec.nmTotal !== '' && rec.nmTotal !== null) ? toNum(rec.nmTotal) : (nb + ng);
+
+          if (/^5/.test(cleanDiv)) {
+            nm5B += nb;
+            nm5G += ng;
+            nm5T += nt;
+          } else if (/^[678]/.test(cleanDiv)) {
+            nm6to8B += nb;
+            nm6to8G += ng;
+            nm6to8T += nt;
+          }
+
+          if (/^[5678]/.test(cleanDiv)) {
+            const mb = toNum(rec.milkBoys);
+            const mg = toNum(rec.milkGirls);
+            const mt = (rec.milkTotal !== undefined && rec.milkTotal !== '' && rec.milkTotal !== null) ? toNum(rec.milkTotal) : (mb + mg);
+            milkB += mb;
+            milkG += mg;
+            milkT += mt;
+
+            const eb = toNum(rec.eggBoys);
+            const eg = toNum(rec.eggGirls);
+            const et = (rec.eggTotal !== undefined && rec.eggTotal !== '' && rec.eggTotal !== null) ? toNum(rec.eggTotal) : (eb + eg);
+            eggB += eb;
+            eggG += eg;
+            eggT += et;
+          }
         });
       }
-    }
-  }
 
-  if (dailyEntries.length === 0) {
-    return { success: false, message: `${targetDate} തീയതിയിൽ Daily_Attendance ഷീറ്റിൽ എൻട്രികൾ ഒന്നും ലഭ്യമല്ല.` };
-  }
+      if (allRec) {
+        if (divEntries.length === 0) {
+          const nb = toNum(allRec.nmBoys);
+          const ng = toNum(allRec.nmGirls);
+          const nt = (allRec.nmTotal !== undefined && allRec.nmTotal !== '' && allRec.nmTotal !== null) ? toNum(allRec.nmTotal) : (nb + ng);
+          nm6to8B += nb;
+          nm6to8G += ng;
+          nm6to8T += nt;
+        }
+        const mb = toNum(allRec.milkBoys);
+        const mg = toNum(allRec.milkGirls);
+        const mt = (allRec.milkTotal !== undefined && allRec.milkTotal !== '' && allRec.milkTotal !== null) ? toNum(allRec.milkTotal) : (mb + mg);
+        if (mt > 0 && divEntries.every(([, r]) => toNum(r.milkTotal) === 0 && toNum(r.milkBoys) === 0 && toNum(r.milkGirls) === 0)) {
+          milkB += mb;
+          milkG += mg;
+          milkT += mt;
+        }
 
-  const timestamp = Utilities.formatDate(new Date(), TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
-
-  dailyEntries.forEach(entry => {
-    upsertFinalStrengthRow(fsSheet, {
-      date: targetDate,
-      division: entry.division,
-      nmBoys: entry.boys,
-      nmGirls: entry.girls,
-      updateNoonmealOnly: true,
-      userName: userName,
-      timestamp: timestamp
+        const eb = toNum(allRec.eggBoys);
+        const eg = toNum(allRec.eggGirls);
+        const et = (allRec.eggTotal !== undefined && allRec.eggTotal !== '' && allRec.eggTotal !== null) ? toNum(allRec.eggTotal) : (eb + eg);
+        if (et > 0 && divEntries.every(([, r]) => toNum(r.eggTotal) === 0 && toNum(r.eggBoys) === 0 && toNum(r.eggGirls) === 0)) {
+          eggB += eb;
+          eggG += eg;
+          eggT += et;
+        }
+      }
     });
-  });
 
-  return {
-    success: true,
-    message: `${targetDate} തീയതിയിലെ ${dailyEntries.length} ഡിവിഷനുകളുടെ കണക്കുകൾ Final_Strength ഷീറ്റിലേക്ക് വിജയകരമായി കോപ്പി ചെയ്തു!`
-  };
-}
-
-// ============================================================================
-// 6. SAVE FINAL STRENGTH (ADMIN UPDATE TAB - NOONMEAL, MILK, EGG)
-// ============================================================================
-function handleSaveFinalStrength(data) {
-  const targetDate = normalizeDateStr(data.date) || getTodayISO();
-  const division = String(data.division || 'ALL').trim() || 'ALL';
-  const userName = String(data.userName || 'Admin').trim();
-  const timestamp = Utilities.formatDate(new Date(), TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const fsSheet = ss.getSheetByName(SHEET_NAMES.FINAL_STRENGTH);
-
-  upsertFinalStrengthRow(fsSheet, {
-    date: targetDate,
-    division: division,
-    nmBoys: toNumber(data.nmBoys),
-    nmGirls: toNumber(data.nmGirls),
-    milkNumber: String(data.milkNumber || '').trim(),
-    milkBoys: toNumber(data.milkBoys),
-    milkGirls: toNumber(data.milkGirls),
-    eggNumber: String(data.eggNumber || '').trim(),
-    eggBoys: toNumber(data.eggBoys),
-    eggGirls: toNumber(data.eggGirls),
-    updateNoonmealOnly: false,
-    userName: userName,
-    timestamp: timestamp
-  });
-
-  return {
-    success: true,
-    message: `${targetDate} തീയതിയിലെ Final_Strength വിവരങ്ങൾ വിജയകരമായി സേവ് ചെയ്തു!`
-  };
-}
-
-// ============================================================================
-// 7. SAVE SINGLE DIVISION NOONMEAL TO FINAL_STRENGTH (COLS C, D, E)
-// ============================================================================
-function handleSaveDivisionNoonmealFinal(data) {
-  const targetDate = normalizeDateStr(data.date) || getTodayISO();
-  const division = String(data.division || '').trim();
-  const userName = String(data.userName || 'Admin').trim();
-  const timestamp = Utilities.formatDate(new Date(), TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
-
-  if (!division) {
-    return { success: false, message: 'ഡിവിഷൻ വ്യക്തമല്ല.' };
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const fsSheet = ss.getSheetByName(SHEET_NAMES.FINAL_STRENGTH);
-
-  upsertFinalStrengthRow(fsSheet, {
-    date: targetDate,
-    division: division,
-    nmBoys: toNumber(data.nmBoys),
-    nmGirls: toNumber(data.nmGirls),
-    updateNoonmealOnly: true,
-    userName: userName,
-    timestamp: timestamp
-  });
-
-  return {
-    success: true,
-    message: `Class ${division} (${targetDate}) Noonmeal Attendance Final_Strength ഷീറ്റിലേക്ക് സേവ് ചെയ്തു!`
-  };
-}
-
-// ============================================================================
-// 8. SAVE BULK DIVISIONS NOONMEAL TO FINAL_STRENGTH (COLS C, D, E)
-// ============================================================================
-function handleSaveBulkDivisionNoonmealFinal(data) {
-  const targetDate = normalizeDateStr(data.date) || getTodayISO();
-  const entries = Array.isArray(data.entries) ? data.entries : [];
-  const userName = String(data.userName || 'Admin').trim();
-  const timestamp = Utilities.formatDate(new Date(), TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
-
-  const validEntries = entries.filter(e => e.hasValue && String(e.division || '').trim() !== '');
-  if (validEntries.length === 0) {
-    return { success: false, message: 'സേവ് ചെയ്യാൻ ഡാറ്റയൊന്നും നൽകിയിട്ടില്ല.' };
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const fsSheet = ss.getSheetByName(SHEET_NAMES.FINAL_STRENGTH);
-
-  validEntries.forEach(item => {
-    upsertFinalStrengthRow(fsSheet, {
-      date: targetDate,
-      division: String(item.division).trim(),
-      nmBoys: toNumber(item.nmBoys),
-      nmGirls: toNumber(item.nmGirls),
-      updateNoonmealOnly: true,
-      userName: userName,
-      timestamp: timestamp
-    });
-  });
-
-  return {
-    success: true,
-    message: `${targetDate} തീയതിയിലെ ${validEntries.length} ഡിവിഷനുകളുടെ Noonmeal Attendance വിജയകരമായി സേവ് ചെയ്തു!`
-  };
-}
-
-// ============================================================================
-// HELPER: UPSERT ROW IN FINAL_STRENGTH SHEET
-// Cols: A(1):Date, B(2):Div, C(3):NM_B, D(4):NM_G, E(5):NM_T,
-//       F(6):Milk_No, G(7):Milk_B, H(8):Milk_G, I(9):Milk_T,
-//       J(10):Egg_No, K(11):Egg_B, L(12):Egg_G, M(13):Egg_T,
-//       N(14):UpdatedBy, O(15):Timestamp
-// ============================================================================
-function upsertFinalStrengthRow(fsSheet, payload) {
-  const rows = fsSheet.getDataRange().getValues();
-  let rowIndex = -1;
-
-  for (let i = 1; i < rows.length; i++) {
-    const rDate = normalizeDateStr(rows[i][0]);
-    const rDiv = String(rows[i][1] || 'ALL').trim() || 'ALL';
-    if (rDate === payload.date && rDiv === payload.division) {
-      rowIndex = i + 1;
-      break;
-    }
-  }
-
-  const nmB = toNumber(payload.nmBoys);
-  const nmG = toNumber(payload.nmGirls);
-  const nmT = nmB + nmG;
-
-  if (payload.updateNoonmealOnly) {
-    if (rowIndex > 0) {
-      // Update only Cols C, D, E and N, O without disturbing Milk/Egg columns F..M
-      fsSheet.getRange(rowIndex, 3, 1, 3).setValues([[nmB, nmG, nmT]]);
-      fsSheet.getRange(rowIndex, 14, 1, 2).setValues([[payload.userName, payload.timestamp]]);
-    } else {
-      fsSheet.appendRow([
-        payload.date, payload.division,
-        nmB, nmG, nmT,
-        '', 0, 0, 0,
-        '', 0, 0, 0,
-        payload.userName, payload.timestamp
-      ]);
-    }
-    return;
-  }
-
-  const milkNum = payload.milkNumber || '';
-  const milkB = toNumber(payload.milkBoys);
-  const milkG = toNumber(payload.milkGirls);
-  const milkT = milkB + milkG;
-
-  const eggNum = payload.eggNumber || '';
-  const eggB = toNumber(payload.eggBoys);
-  const eggG = toNumber(payload.eggGirls);
-  const eggT = eggB + eggG;
-
-  const fullRow = [
-    payload.date, payload.division,
-    nmB, nmG, nmT,
-    milkNum, milkB, milkG, milkT,
-    eggNum, eggB, eggG, eggT,
-    payload.userName, payload.timestamp
-  ];
-
-  if (rowIndex > 0) {
-    fsSheet.getRange(rowIndex, 1, 1, 15).setValues([fullRow]);
-  } else {
-    fsSheet.appendRow(fullRow);
-  }
-}
-
-// ============================================================================
-// 9. SET TEACHER EDIT LOCK (AUTO-UNLOCK NEXT DAY AT 8:00 AM IST)
-// ============================================================================
-function handleSetEditLock(data) {
-  const disable = Boolean(data.disable);
-  if (!disable) {
-    setSettingValue('editDisabledUntil', '');
     return {
-      success: true,
-      message: 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ Enable ചെയ്തു!'
+      nm5B, nm5G, nm5T,
+      nm6to8B, nm6to8G, nm6to8T,
+      milkB, milkG, milkT,
+      eggB, eggG, eggT
     };
   }
 
-  // Calculate next day 8:00 AM in Asia/Kolkata
-  const now = new Date();
-  const istNowStr = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd');
-  const parts = istNowStr.split('-');
-  const nextDay8AM = new Date(
-    parseInt(parts[0], 10),
-    parseInt(parts[1], 10) - 1,
-    parseInt(parts[2], 10) + 1,
-    8, 0, 0
-  );
+  function renderMonthlyAttendance() {
+    if (!isAdminUser() || !appData) return;
 
-  // Adjust offset accurately to IST (+05:30)
-  const nextDayIso = Utilities.formatDate(
-    new Date(now.getTime() + 24 * 60 * 60 * 1000),
-    TIMEZONE,
-    'yyyy-MM-dd'
-  );
-  const target8AM = new Date(`${nextDayIso}T08:00:00+05:30`);
-  const formattedUntil = Utilities.formatDate(target8AM, TIMEZONE, 'dd-MM-yyyy hh:mm a');
+    const selectedMonth = document.getElementById('monthlySelectInput').value;
+    if (!selectedMonth) return;
 
-  setSettingValue('editDisabledUntil', String(target8AM.getTime()));
+    const [yr, mo] = selectedMonth.split('-');
+    const lastDay = new Date(parseInt(yr, 10), parseInt(mo, 10), 0).getDate();
+    document.getElementById('monthlyPeriodNote').innerText =
+      `കണക്കാക്കുന്ന കാലയളവ്: 01-${mo}-${yr} മുതൽ ${String(lastDay).padStart(2, '0')}-${mo}-${yr} വരെ`;
 
-  return {
-    success: true,
-    message: `അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ Disable ചെയ്തു. (${formattedUntil} വരെ)`
-  };
-}
+    const stats = computeMonthlyTotalsForMonth(selectedMonth);
 
-// ============================================================================
-// 10. UPDATE ADMIN PASSWORD
-// ============================================================================
-function handleSetAdminPassword(data) {
-  const mobile = normalizeMobile(data.mobile);
-  const newPass = String(data.newPassword || '').trim();
+    document.getElementById('mNm5Boys').innerText = stats.nm5B;
+    document.getElementById('mNm5Girls').innerText = stats.nm5G;
+    document.getElementById('mNm5Total').innerText = stats.nm5T;
 
-  if (!newPass || newPass.length < 4) {
-    return { success: false, message: 'കുറഞ്ഞത് 4 അക്ഷരങ്ങളോ അക്കങ്ങളോ ഉള്ള പാസ്‌വേഡ് നൽകുക.' };
+    document.getElementById('mNm6to8Boys').innerText = stats.nm6to8B;
+    document.getElementById('mNm6to8Girls').innerText = stats.nm6to8G;
+    document.getElementById('mNm6to8Total').innerText = stats.nm6to8T;
+
+    document.getElementById('mNmAllBoys').innerText = stats.nm5B + stats.nm6to8B;
+    document.getElementById('mNmAllGirls').innerText = stats.nm5G + stats.nm6to8G;
+    document.getElementById('mNmAllTotal').innerText = stats.nm5T + stats.nm6to8T;
+
+    document.getElementById('mMilkBoys').innerText = stats.milkB;
+    document.getElementById('mMilkGirls').innerText = stats.milkG;
+    document.getElementById('mMilkTotal').innerText = stats.milkT;
+
+    document.getElementById('mEggBoys').innerText = stats.eggB;
+    document.getElementById('mEggGirls').innerText = stats.eggG;
+    document.getElementById('mEggTotal').innerText = stats.eggT;
+
+    currentMonthlyStats.nm5Total = stats.nm5T;
+    currentMonthlyStats.nm6to8Total = stats.nm6to8T;
+    currentMonthlyStats.milkTotal = stats.milkT;
+    currentMonthlyStats.eggTotal = stats.eggT;
+
+    recalcMonthlyAllowedAmounts();
   }
 
-  setSettingValue('adminPassword', newPass);
+  function recalcMonthlyAllowedAmounts() {
+    const rStd5 = toNum(document.getElementById('rateStd5').value);
+    const rStd6to8 = toNum(document.getElementById('rateStd6to8').value);
+    const rMilk = toNum(document.getElementById('rateMilk').value);
+    const rEgg = toNum(document.getElementById('rateEgg').value);
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const userSheet = ss.getSheetByName(SHEET_NAMES.USERS);
-  const rows = userSheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (normalizeMobile(rows[i][0]) === mobile) {
-      userSheet.getRange(i + 1, 5).setValue(newPass);
-      break;
+    const amtStd5 = currentMonthlyStats.nm5Total * rStd5;
+    const amtStd6to8 = currentMonthlyStats.nm6to8Total * rStd6to8;
+    const amtMilk = currentMonthlyStats.milkTotal * rMilk;
+    const amtEgg = currentMonthlyStats.eggTotal * rEgg;
+    const grandTotal = amtStd5 + amtStd6to8 + amtMilk + amtEgg;
+
+    currentMonthlyStats.grandTotalAllowed = grandTotal;
+
+    document.getElementById('calcFormulaStd5').innerText = `${currentMonthlyStats.nm5Total} × ₹${rStd5.toFixed(2)}`;
+    document.getElementById('allowedAmtStd5').innerText = formatCurrency(amtStd5);
+
+    document.getElementById('calcFormulaStd6to8').innerText = `${currentMonthlyStats.nm6to8Total} × ₹${rStd6to8.toFixed(2)}`;
+    document.getElementById('allowedAmtStd6to8').innerText = formatCurrency(amtStd6to8);
+
+    document.getElementById('calcFormulaMilk').innerText = `${currentMonthlyStats.milkTotal} × ₹${rMilk.toFixed(2)}`;
+    document.getElementById('allowedAmtMilk').innerText = formatCurrency(amtMilk);
+
+    document.getElementById('calcFormulaEgg').innerText = `${currentMonthlyStats.eggTotal} × ₹${rEgg.toFixed(2)}`;
+    document.getElementById('allowedAmtEgg').innerText = formatCurrency(amtEgg);
+
+    document.getElementById('monthlyGrandTotalAllowed').innerText = formatCurrency(grandTotal);
+  }
+
+  async function saveMonthlyRatesToSheet() {
+    const std5Rate = toNum(document.getElementById('rateStd5').value);
+    const std6to8Rate = toNum(document.getElementById('rateStd6to8').value);
+    const milkRate = toNum(document.getElementById('rateMilk').value);
+    const eggRate = toNum(document.getElementById('rateEgg').value);
+
+    showLoader('Allowed Amount നിരക്കുകൾ സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveAllowedRates', {
+        std5Rate,
+        std6to8Rate,
+        milkRate,
+        eggRate
+      });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('നിരക്കുകൾ സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
     }
   }
 
-  return {
-    success: true,
-    message: 'പുതിയ Admin Password വിജയകരമായി സേവ് ചെയ്തു!'
-  };
-}
+  // ==========================================================================
+  // EXPENDITURE VIEW FUNCTIONS (ADMIN)
+  // ==========================================================================
+  function onExpenditureMonthChange() {
+    const expMonth = document.getElementById('expMonthSelect').value;
+    if (expMonth) {
+      document.getElementById('monthlySelectInput').value = expMonth;
+      renderMonthlyAttendance();
+    }
+    renderExpenditureView();
+  }
+
+  function renderExpenditureView() {
+    if (!isAdminUser() || !appData) return;
+
+    const expMonth = document.getElementById('expMonthSelect').value;
+    if (!expMonth) return;
+
+    const stats = computeMonthlyTotalsForMonth(expMonth);
+    const rStd5 = toNum(document.getElementById('rateStd5').value);
+    const rStd6to8 = toNum(document.getElementById('rateStd6to8').value);
+    const rMilk = toNum(document.getElementById('rateMilk').value);
+    const rEgg = toNum(document.getElementById('rateEgg').value);
+
+    const allowedForMonth =
+      (stats.nm5T * rStd5) +
+      (stats.nm6to8T * rStd6to8) +
+      (stats.milkT * rMilk) +
+      (stats.eggT * rEgg);
+
+    const allExpenditures = Array.isArray(appData.expenditures) ? appData.expenditures : [];
+    const monthEntries = allExpenditures.filter(item => String(item.date || '').startsWith(expMonth));
+
+    let totalSpent = 0;
+    let tbodyHtml = '';
+
+    if (monthEntries.length === 0) {
+      tbodyHtml = `<tr><td colspan="4" style="color:#666; padding:12px;">ഈ മാസം ചെലവുകൾ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.</td></tr>`;
+    } else {
+      monthEntries.forEach(item => {
+        const amt = toNum(item.amount);
+        totalSpent += amt;
+        tbodyHtml += `
+          <tr>
+            <td>${formatDateDDMMYYYY(item.date)}</td>
+            <td style="text-align:left; padding-left:6px;">
+              <strong>${item.category}</strong>
+              ${item.particulars ? `<div style="font-size:0.75rem; color:#555;">${item.particulars}</div>` : ''}
+            </td>
+            <td class="amount-cell" style="padding-right:6px;">${formatCurrency(amt)}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteExpenditureItem(${item.rowIndex})">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    const balance = allowedForMonth - totalSpent;
+
+    document.getElementById('expAllowedTotalDisplay').innerText = formatCurrency(allowedForMonth);
+    document.getElementById('expSpentTotalDisplay').innerText = formatCurrency(totalSpent);
+    document.getElementById('expBalanceDisplay').innerText = formatCurrency(balance);
+    document.getElementById('expenditureTableBody').innerHTML = tbodyHtml;
+  }
+
+  async function submitExpenditureEntry() {
+    const expDate = document.getElementById('expDateInput').value;
+    const category = document.getElementById('expCategorySelect').value;
+    const particulars = document.getElementById('expParticularsInput').value.trim();
+    const amount = toNum(document.getElementById('expAmountInput').value);
+
+    if (!expDate) {
+      alert('ദയവായി തീയതി തിരഞ്ഞെടുക്കുക.');
+      return;
+    }
+    if (amount <= 0) {
+      alert('ദയവായി ശരിയായ തുക നൽകുക.');
+      return;
+    }
+
+    showLoader('ചെലവ് സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveExpenditure', {
+        date: expDate,
+        category: category,
+        particulars: particulars,
+        amount: amount,
+        userName: currentUser.name
+      });
+      alert(res.message);
+      document.getElementById('expParticularsInput').value = '';
+      document.getElementById('expAmountInput').value = '';
+      document.getElementById('expMonthSelect').value = expDate.slice(0, 7);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('ചെലവ് സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  async function deleteExpenditureItem(rowIndex) {
+    if (!confirm('ഈ ചെലവ് രേഖ ഡിലീറ്റ് ചെയ്യണോ?')) return;
+    showLoader('ഡിലീറ്റ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('deleteExpenditure', { rowIndex: rowIndex });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('ഡിലീറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  // ==========================================================================
+  // ADMIN UPDATE & FINAL ATTENDANCE FUNCTIONS
+  // ==========================================================================
+  function buildFinalClass5to8Table(title, headerBg, rowHighlightBg, dateFinalMap, type) {
+    const classes = ['5', '6', '7', '8'];
+    let sumB = 0, sumG = 0, sumT = 0;
+    let rowsHtml = '';
+
+    const divEntries = Object.entries(dateFinalMap || {}).filter(([divName]) => String(divName).trim() !== 'ALL');
+    const allRec = (dateFinalMap && dateFinalMap['ALL']) ? dateFinalMap['ALL'] : null;
+
+    function getFields(rec) {
+      if (!rec) return { b: 0, g: 0, t: 0 };
+      if (type === 'nm') {
+        const b = toNum(rec.nmBoys);
+        const g = toNum(rec.nmGirls);
+        const t = (rec.nmTotal !== undefined && rec.nmTotal !== '' && rec.nmTotal !== null) ? toNum(rec.nmTotal) : (b + g);
+        return { b, g, t };
+      } else if (type === 'milk') {
+        const b = toNum(rec.milkBoys);
+        const g = toNum(rec.milkGirls);
+        const t = (rec.milkTotal !== undefined && rec.milkTotal !== '' && rec.milkTotal !== null) ? toNum(rec.milkTotal) : (b + g);
+        return { b, g, t };
+      } else {
+        const b = toNum(rec.eggBoys);
+        const g = toNum(rec.eggGirls);
+        const t = (rec.eggTotal !== undefined && rec.eggTotal !== '' && rec.eggTotal !== null) ? toNum(rec.eggTotal) : (b + g);
+        return { b, g, t };
+      }
+    }
+
+    classes.forEach(clsNum => {
+      let cBoys = 0;
+      let cGirls = 0;
+      let cTot = 0;
+
+      divEntries.forEach(([divName, rec]) => {
+        const cleanDiv = String(divName).trim();
+        if (cleanDiv.startsWith(clsNum)) {
+          const vals = getFields(rec);
+          cBoys += vals.b;
+          cGirls += vals.g;
+          cTot += vals.t;
+        }
+      });
+
+      sumB += cBoys;
+      sumG += cGirls;
+      sumT += cTot;
+
+      rowsHtml += `
+        <tr>
+          <td style="font-weight:700;">Class ${clsNum}</td>
+          <td>${cBoys}</td>
+          <td>${cGirls}</td>
+          <td style="font-weight:700;">${cTot}</td>
+        </tr>
+      `;
+    });
+
+    if (divEntries.length === 0 && allRec) {
+      const allVals = getFields(allRec);
+      sumB = allVals.b;
+      sumG = allVals.g;
+      sumT = allVals.t;
+    }
+
+    return `
+      <div class="sub-heading">${title}</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="background:${headerBg};">Class</th>
+            <th style="background:${headerBg};">Boys</th>
+            <th style="background:${headerBg};">Girls</th>
+            <th style="background:${headerBg};">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr style="background:${rowHighlightBg}; font-weight:700;">
+            <td>Total (5–8)</td>
+            <td>${sumB}</td>
+            <td>${sumG}</td>
+            <td>${sumT}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderAdminClass5to8Tables(selDate) {
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    const dateFinalMap = finalByDateDiv[selDate] || {};
+
+    const html =
+      buildFinalClass5to8Table(`1. Total Noonmeal Attendance (Class 5, 6, 7, 8) [Final_Strength C, D, E] - ${selDate}`, '#006b5e', '#d9efe9', dateFinalMap, 'nm') +
+      buildFinalClass5to8Table(`2. Milk Attendance (Class 5, 6, 7, 8) [Final_Strength G, H, I] - ${selDate}`, '#0277bd', '#e1f5fe', dateFinalMap, 'milk') +
+      buildFinalClass5to8Table(`3. Egg Attendance (Class 5, 6, 7, 8) [Final_Strength K, L, M] - ${selDate}`, '#e65100', '#fff3e0', dateFinalMap, 'egg');
+
+    document.getElementById('adminClass5to8Tables').innerHTML = html;
+  }
+
+  function onAdminDateChange() {
+    const selDate = document.getElementById('adminDateSelect').value;
+    const attendanceByDate = (appData && appData.attendanceByDate) || {};
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    const dateDivMap = attendanceByDate[selDate] || {};
+    const dateFinalMap = finalByDateDiv[selDate] || {};
+
+    renderAdminClass5to8Tables(selDate);
+
+    let sum5to8B = 0, sum5to8G = 0;
+    Object.entries(dateDivMap).forEach(([divName, v]) => {
+      const cleanDiv = String(divName).trim();
+      if (/^[5678]/.test(cleanDiv)) {
+        sum5to8B += toNum(v.boys);
+        sum5to8G += toNum(v.girls);
+      }
+    });
+
+    let sumAllB = 0, sumAllG = 0;
+    Object.values(dateDivMap).forEach(v => {
+      sumAllB += toNum(v.boys);
+      sumAllG += toNum(v.girls);
+    });
+
+    document.getElementById('admAttBoys').value = sumAllB;
+    document.getElementById('admAttGirls').value = sumAllG;
+    document.getElementById('admAttTotal').value = sumAllB + sumAllG;
+
+    const divRecs = Object.entries(dateFinalMap)
+      .filter(([k]) => String(k).trim() !== 'ALL')
+      .map(([, v]) => v);
+    const existingFinal = dateFinalMap['ALL'] || null;
+
+    if (existingFinal) {
+      document.getElementById('admNmBoys').value = existingFinal.nmBoys;
+      document.getElementById('admNmGirls').value = existingFinal.nmGirls;
+      document.getElementById('admMilkNumber').value = existingFinal.milkNumber || '';
+      document.getElementById('admMilkBoys').value = existingFinal.milkBoys;
+      document.getElementById('admMilkGirls').value = existingFinal.milkGirls;
+      document.getElementById('admEggNumber').value = existingFinal.eggNumber || '';
+      document.getElementById('admEggBoys').value = existingFinal.eggBoys;
+      document.getElementById('admEggGirls').value = existingFinal.eggGirls;
+    } else if (divRecs.length > 0) {
+      let fnmB = 0, fnmG = 0, fmkB = 0, fmkG = 0, fegB = 0, fegG = 0;
+      let mkNum = '', egNum = '';
+      divRecs.forEach(r => {
+        fnmB += toNum(r.nmBoys);
+        fnmG += toNum(r.nmGirls);
+        fmkB += toNum(r.milkBoys);
+        fmkG += toNum(r.milkGirls);
+        fegB += toNum(r.eggBoys);
+        fegG += toNum(r.eggGirls);
+        if (!mkNum && r.milkNumber) mkNum = r.milkNumber;
+        if (!egNum && r.eggNumber) egNum = r.eggNumber;
+      });
+      document.getElementById('admNmBoys').value = fnmB || '';
+      document.getElementById('admNmGirls').value = fnmG || '';
+      document.getElementById('admMilkNumber').value = mkNum;
+      document.getElementById('admMilkBoys').value = fmkB || '';
+      document.getElementById('admMilkGirls').value = fmkG || '';
+      document.getElementById('admEggNumber').value = egNum;
+      document.getElementById('admEggBoys').value = fegB || '';
+      document.getElementById('admEggGirls').value = fegG || '';
+    } else {
+      document.getElementById('admNmBoys').value = sum5to8B || '';
+      document.getElementById('admNmGirls').value = sum5to8G || '';
+      document.getElementById('admMilkNumber').value = '';
+      document.getElementById('admMilkBoys').value = sum5to8B || '';
+      document.getElementById('admMilkGirls').value = sum5to8G || '';
+      document.getElementById('admEggNumber').value = '';
+      document.getElementById('admEggBoys').value = sum5to8B || '';
+      document.getElementById('admEggGirls').value = sum5to8G || '';
+    }
+    calcAdminTotals();
+  }
+
+  async function copyAttendanceToFinalSheet() {
+    const selDate = document.getElementById('adminDateSelect').value;
+    if (!confirm(`${selDate} തീയതിയിലെ Daily_Attendance വിവരങ്ങൾ Final_Strength ഷീറ്റിലേക്ക് കോപ്പി ചെയ്യണോ?`)) {
+      return;
+    }
+    showLoader('കോപ്പി ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('copyDailyToFinalStrength', {
+        date: selDate,
+        userName: currentUser.name
+      });
+      alert(res.message);
+      if (res.success) {
+        await loadDashboard();
+      } else {
+        hideLoader();
+      }
+    } catch (err) {
+      hideLoader();
+      alert('കോപ്പി ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  function onDivisionChange(fromEditBtn = false) {
+    const div = document.getElementById('divisionSelect').value;
+    const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
+    const submittedMap = (appData && appData.submittedMap) || {};
+    const boysInput = document.getElementById('boysInput');
+    const girlsInput = document.getElementById('girlsInput');
+    const submitBtn = document.getElementById('submitAttendanceBtn');
+    const limitAlert = document.getElementById('limitAlertText');
+
+    limitAlert.innerText = '';
+    if (!fromEditBtn) {
+      isEditingExistingEntry = false;
+    }
+
+    const strengthObj = classStrength.find(c => c.division === div);
+    if (strengthObj) {
+      const tName = strengthObj.teacher || strengthObj.classTeacher || strengthObj.teacherName;
+      const teacherText = tName ? ` | Class Teacher: ${tName}` : '';
+      document.getElementById('divMaxInfo').innerText =
+        `ആകെ കുട്ടികൾ (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}${teacherText}`;
+      document.getElementById('maxBoysHint').innerText = `(Max: ${strengthObj.boys})`;
+      document.getElementById('maxGirlsHint').innerText = `(Max: ${strengthObj.girls})`;
+      boysInput.setAttribute('max', strengthObj.boys);
+      girlsInput.setAttribute('max', strengthObj.girls);
+    } else {
+      document.getElementById('divMaxInfo').innerText = '';
+      document.getElementById('maxBoysHint').innerText = '';
+      document.getElementById('maxGirlsHint').innerText = '';
+      boysInput.removeAttribute('max');
+      girlsInput.removeAttribute('max');
+    }
+
+    const existing = submittedMap[div];
+    if (existing) {
+      boysInput.value = existing.boys;
+      girlsInput.value = existing.girls;
+      if (!isAdminUser() && appData && appData.isEditDisabled) {
+        boysInput.readOnly = true;
+        girlsInput.readOnly = true;
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Edit Disabled (അപ്ഡേറ്റ് ചെയ്യാൻ കഴിയില്ല)';
+      } else {
+        boysInput.readOnly = false;
+        girlsInput.readOnly = false;
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'ഹാജർ അപ്ഡേറ്റ് ചെയ്യുക (Update)';
+      }
+    } else {
+      boysInput.value = '';
+      girlsInput.value = '';
+      boysInput.readOnly = false;
+      girlsInput.readOnly = false;
+      submitBtn.disabled = false;
+      submitBtn.innerText = 'ഹാജർ സേവ് ചെയ്യുക';
+    }
+    calcEntryTotal();
+  }
+
+  function enforceStrengthLimit(field) {
+    const div = document.getElementById('divisionSelect').value;
+    const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
+    const strengthObj = classStrength.find(c => c.division === div);
+    const limitAlert = document.getElementById('limitAlertText');
+
+    const boysEl = document.getElementById('boysInput');
+    const girlsEl = document.getElementById('girlsInput');
+
+    if (boysEl.value !== '' && Number(boysEl.value) < 0) boysEl.value = 0;
+    if (girlsEl.value !== '' && Number(girlsEl.value) < 0) girlsEl.value = 0;
+
+    let alertMsg = '';
+    if (strengthObj) {
+      const maxB = toNum(strengthObj.boys);
+      const maxG = toNum(strengthObj.girls);
+
+      if (field === 'boys' && boysEl.value !== '' && Number(boysEl.value) > maxB) {
+        boysEl.value = maxB;
+        alertMsg = `${div} ക്ലാസിലെ ആകെ Boys (${maxB}) ൽ കൂടുതൽ നൽകാൻ കഴിയില്ല!`;
+      }
+      if (field === 'girls' && girlsEl.value !== '' && Number(girlsEl.value) > maxG) {
+        girlsEl.value = maxG;
+        alertMsg = `${div} ക്ലാസിലെ ആകെ Girls (${maxG}) ൽ കൂടുതൽ നൽകാൻ കഴിയില്ല!`;
+      }
+    }
+
+    limitAlert.innerText = alertMsg;
+    calcEntryTotal();
+  }
+
+  function calcEntryTotal() {
+    const b = toNum(document.getElementById('boysInput').value);
+    const g = toNum(document.getElementById('girlsInput').value);
+    document.getElementById('totalEntryDisplay').value = b + g;
+  }
+
+  function calcAdminTotals() {
+    document.getElementById('admNmTotal').value =
+      toNum(document.getElementById('admNmBoys').value) + toNum(document.getElementById('admNmGirls').value);
+    document.getElementById('admMilkTotal').value =
+      toNum(document.getElementById('admMilkBoys').value) + toNum(document.getElementById('admMilkGirls').value);
+    document.getElementById('admEggTotal').value =
+      toNum(document.getElementById('admEggBoys').value) + toNum(document.getElementById('admEggGirls').value);
+  }
+
+  async function submitAttendance() {
+    const div = document.getElementById('divisionSelect').value;
+    const boysStr = document.getElementById('boysInput').value;
+    const girlsStr = document.getElementById('girlsInput').value;
+    const boys = Number(boysStr);
+    const girls = Number(girlsStr);
+    const submittedMap = (appData && appData.submittedMap) || {};
+    const alreadyExists = Boolean(submittedMap[div]);
+
+    if (boysStr === '' || girlsStr === '' || isNaN(boys) || isNaN(girls) || boys < 0 || girls < 0) {
+      alert('ശരിയായ Boys, Girls എണ്ണം നൽകുക.');
+      return;
+    }
+
+    if (!isAdminUser() && alreadyExists && appData && appData.isEditDisabled) {
+      alert('Admin Edit ഓപ്ഷൻ Disable ചെയ്തിരിക്കുകയാണ്.');
+      return;
+    }
+
+    const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
+    const strengthObj = classStrength.find(c => c.division === div);
+    if (strengthObj && (boys > strengthObj.boys || girls > strengthObj.girls)) {
+      alert(`${div} ക്ലാസ് സ്ട്രെങ്ത്തിനേക്കാൾ (Boys: ${strengthObj.boys}, Girls: ${strengthObj.girls}) കൂടുതൽ എണ്ണം നൽകാൻ കഴിയില്ല.`);
+      return;
+    }
+
+    showLoader(alreadyExists ? 'അപ്ഡേറ്റ് ചെയ്യുന്നു...' : 'സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveAttendance', {
+        date: appData.activeDate,
+        division: div,
+        boys: boys,
+        girls: girls,
+        userName: currentUser.name,
+        mobile: currentUser.mobile,
+        isEdit: alreadyExists || isEditingExistingEntry,
+        isAdmin: isAdminUser()
+      });
+      alert(res.message);
+      isEditingExistingEntry = false;
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  async function submitFinalStrength() {
+    const selDate = document.getElementById('adminDateSelect').value;
+    showLoader('സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveFinalStrength', {
+        date: selDate,
+        division: 'ALL',
+        nmBoys: document.getElementById('admNmBoys').value,
+        nmGirls: document.getElementById('admNmGirls').value,
+        milkNumber: document.getElementById('admMilkNumber').value.trim(),
+        milkBoys: document.getElementById('admMilkBoys').value,
+        milkGirls: document.getElementById('admMilkGirls').value,
+        eggNumber: document.getElementById('admEggNumber').value.trim(),
+        eggBoys: document.getElementById('admEggBoys').value,
+        eggGirls: document.getElementById('admEggGirls').value,
+        userName: currentUser.name
+      });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('അപ്ഡേറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  function renderFinalStrengthTableHtml(title, clsInfo, rec, hideZeroMilkEgg = false) {
+    const nmB = toNum(rec.nmBoys);
+    const nmG = toNum(rec.nmGirls);
+    const nmT = (rec.nmTotal !== undefined && rec.nmTotal !== '' && rec.nmTotal !== null)
+      ? toNum(rec.nmTotal)
+      : (nmB + nmG);
+
+    const milkB = toNum(rec.milkBoys);
+    const milkG = toNum(rec.milkGirls);
+    const milkT = (rec.milkTotal !== undefined && rec.milkTotal !== '' && rec.milkTotal !== null)
+      ? toNum(rec.milkTotal)
+      : (milkB + milkG);
+
+    const eggB = toNum(rec.eggBoys);
+    const eggG = toNum(rec.eggGirls);
+    const eggT = (rec.eggTotal !== undefined && rec.eggTotal !== '' && rec.eggTotal !== null)
+      ? toNum(rec.eggTotal)
+      : (eggB + eggG);
+
+    const milkNumDisplay = (rec.milkNumber !== undefined && rec.milkNumber !== null && String(rec.milkNumber).trim() !== '')
+      ? `<span class="num-pill">${rec.milkNumber}</span>`
+      : '-';
+    const eggNumDisplay = (rec.eggNumber !== undefined && rec.eggNumber !== null && String(rec.eggNumber).trim() !== '')
+      ? `<span class="num-pill">${rec.eggNumber}</span>`
+      : '-';
+
+    const showMilkRow = !hideZeroMilkEgg || milkT > 0;
+    const showEggRow = !hideZeroMilkEgg || eggT > 0;
+
+    return `
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left; padding-left:8px;">${title}</th>
+            <th>Number</th>
+            <th>Boys</th>
+            <th>Girls</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${clsInfo ? `
+          <tr>
+            <td style="text-align:left; padding-left:8px;">Class Roll Strength</td>
+            <td>-</td>
+            <td>${clsInfo.boys}</td>
+            <td>${clsInfo.girls}</td>
+            <td><strong>${clsInfo.total}</strong></td>
+          </tr>` : ''}
+          <tr style="background:#e8f5e9;">
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Noonmeal Attendance</td>
+            <td>-</td>
+            <td>${nmB}</td>
+            <td>${nmG}</td>
+            <td style="font-weight:700; color:#1b5e20;">${nmT}</td>
+          </tr>
+          ${showMilkRow ? `
+          <tr>
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td>
+            <td>${milkNumDisplay}</td>
+            <td>${milkB}</td>
+            <td>${milkG}</td>
+            <td style="font-weight:700; color:#0277bd;">${milkT}</td>
+          </tr>` : ''}
+          ${showEggRow ? `
+          <tr style="background:#fff8e1;">
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Egg Attendance</td>
+            <td>${eggNumDisplay}</td>
+            <td>${eggB}</td>
+            <td>${eggG}</td>
+            <td style="font-weight:700; color:#e65100;">${eggT}</td>
+          </tr>` : ''}
+        </tbody>
+      </table>
+      ${rec.updatedBy ? `<div style="font-size:0.78rem; color:#666; margin:6px 0 14px; text-align:right;">Updated by: ${rec.updatedBy}</div>` : ''}
+    `;
+  }
+
+  function renderFinalAttendanceDetails() {
+    const selectedDate = document.getElementById('finalDateSelect').value;
+    const container = document.getElementById('finalDetailsContainer');
+    const attendanceByDate = (appData && appData.attendanceByDate) || {};
+    const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    const dateFinalMap = finalByDateDiv[selectedDate] || {};
+    const dateDivMap = attendanceByDate[selectedDate] || {};
+
+    if (!isAdminUser()) {
+      document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
+      const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
+      const targetDivs = (assignedDiv && assignedDiv !== 'ALL')
+        ? [assignedDiv]
+        : classStrength.map(c => c.division);
+
+      let html = '';
+      targetDivs.forEach(div => {
+        const clsInfo = classStrength.find(c => c.division === div);
+        const rec = dateFinalMap[div] || dateFinalMap['ALL'];
+        if (!rec) {
+          html += `
+            <div class="section-box" style="text-align:center; color:#666; padding:14px;">
+              <strong>Class ${div}</strong> — ${selectedDate} തീയതിയിൽ Final_Strength വിവരങ്ങൾ രേഖപ്പെടുത്തിയിട്ടില്ല.
+            </div>
+          `;
+        } else {
+          const titleLabel = dateFinalMap[div]
+            ? `Class ${div} (${selectedDate})`
+            : `Class ${div} / School Final (${selectedDate})`;
+          html += renderFinalStrengthTableHtml(titleLabel, clsInfo, rec, true);
+        }
+      });
+      container.innerHTML = html;
+      return;
+    }
+
+    document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
+    const allDateRecs = Object.values(dateFinalMap);
+
+    if (allDateRecs.length === 0) {
+      container.innerHTML = '<p style="text-align:center; color:#666; padding:12px;">ഈ തീയതിയിൽ Final_Strength ഷീറ്റിൽ വിവരങ്ങൾ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.</p>';
+    } else if (dateFinalMap['ALL']) {
+      container.innerHTML = renderFinalStrengthTableHtml(`Final Strength Summary (${selectedDate})`, null, dateFinalMap['ALL'], false);
+    } else {
+      const divRecs = allDateRecs.filter(r => (r.division || 'ALL') !== 'ALL');
+      let totNmB = 0, totNmG = 0, totNmT = 0;
+      let totMilkB = 0, totMilkG = 0, totMilkT = 0;
+      let totEggB = 0, totEggG = 0, totEggT = 0;
+      let mkNum = '', egNum = '', updBy = '';
+
+      divRecs.forEach(r => {
+        const nb = toNum(r.nmBoys), ng = toNum(r.nmGirls);
+        totNmB += nb; totNmG += ng;
+        totNmT += (r.nmTotal !== undefined && r.nmTotal !== '' && r.nmTotal !== null) ? toNum(r.nmTotal) : (nb + ng);
+
+        const mb = toNum(r.milkBoys), mg = toNum(r.milkGirls);
+        totMilkB += mb; totMilkG += mg;
+        totMilkT += (r.milkTotal !== undefined && r.milkTotal !== '' && r.milkTotal !== null) ? toNum(r.milkTotal) : (mb + mg);
+
+        const eb = toNum(r.eggBoys), eg = toNum(r.eggGirls);
+        totEggB += eb; totEggG += eg;
+        totEggT += (r.eggTotal !== undefined && r.eggTotal !== '' && r.eggTotal !== null) ? toNum(r.eggTotal) : (eb + eg);
+
+        if (!mkNum && r.milkNumber) mkNum = r.milkNumber;
+        if (!egNum && r.eggNumber) egNum = r.eggNumber;
+        if (!updBy && r.updatedBy) updBy = r.updatedBy;
+      });
+
+      container.innerHTML = renderFinalStrengthTableHtml(`Total Summary - Final_Strength (${selectedDate})`, null, {
+        nmBoys: totNmB, nmGirls: totNmG, nmTotal: totNmT,
+        milkNumber: mkNum, milkBoys: totMilkB, milkGirls: totMilkG, milkTotal: totMilkT,
+        eggNumber: egNum, eggBoys: totEggB, eggGirls: totEggG, eggTotal: totEggT,
+        updatedBy: updBy
+      }, false);
+    }
+
+    const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+    let divListHtml = '';
+    let sumB = 0, sumG = 0;
+
+    sortedCS.forEach(cls => {
+      const div = cls.division;
+      const finalEntry = dateFinalMap[div];
+      const dailyEntry = dateDivMap[div];
+      const sourceEntry = finalEntry || dailyEntry;
+
+      const bVal = sourceEntry ? (finalEntry ? finalEntry.nmBoys : dailyEntry.boys) : '';
+      const gVal = sourceEntry ? (finalEntry ? finalEntry.nmGirls : dailyEntry.girls) : '';
+      const tVal = sourceEntry ? (finalEntry ? finalEntry.nmTotal : dailyEntry.total) : 0;
+
+      if (sourceEntry) {
+        sumB += toNum(bVal);
+        sumG += toNum(gVal);
+      }
+
+      const statusBadge = finalEntry
+        ? `<span style="font-size:0.75rem; color:#1b5e20; font-weight:700;">✅ Final Saved</span>`
+        : (dailyEntry
+          ? `<span style="font-size:0.75rem; color:#0277bd;">📝 Daily Entered</span>`
+          : `<span style="font-size:0.75rem; color:#d32f2f;">⏳ Pending</span>`);
+
+      divListHtml += `
+        <div class="div-row-card" data-division="${div}" data-max-boys="${cls.boys}" data-max-girls="${cls.girls}">
+          <div class="div-row-header">
+            <span>Class ${div} <small style="font-weight:400; color:#666;">(Roll: ${cls.boys}B, ${cls.girls}G)</small></span>
+            ${statusBadge}
+          </div>
+          <div class="grid-4">
+            <div>
+              <label>NM Boys (Col C)</label>
+              <input type="number" class="bulk-boys" min="0" max="${cls.boys}" placeholder="0" value="${bVal}" oninput="recalcDivisionRow(this, 'boys')">
+            </div>
+            <div>
+              <label>NM Girls (Col D)</label>
+              <input type="number" class="bulk-girls" min="0" max="${cls.girls}" placeholder="0" value="${gVal}" oninput="recalcDivisionRow(this, 'girls')">
+            </div>
+            <div>
+              <label>Total (Col E)</label>
+              <input type="number" class="bulk-total" readonly value="${tVal}">
+            </div>
+            <div>
+              <button type="button" class="btn btn-sm" onclick="submitSingleDivisionToFinalStrength(this)">Update</button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    divListHtml += `
+      <div class="stat-box" style="margin-top:10px; display:flex; justify-content:space-around;">
+        <div><span>Total NM Boys</span><strong id="bulkSumBoys">${sumB}</strong></div>
+        <div><span>Total NM Girls</span><strong id="bulkSumGirls">${sumG}</strong></div>
+        <div><span>Grand Total</span><strong id="bulkSumTotal">${sumB + sumG}</strong></div>
+      </div>
+    `;
+
+    document.getElementById('divisionWiseUpdateList').innerHTML = divListHtml;
+  }
+
+  function recalcDivisionRow(inputEl, field) {
+    const card = inputEl.closest('.div-row-card');
+    const maxB = toNum(card.getAttribute('data-max-boys'));
+    const maxG = toNum(card.getAttribute('data-max-girls'));
+    const bEl = card.querySelector('.bulk-boys');
+    const gEl = card.querySelector('.bulk-girls');
+
+    if (bEl.value !== '' && Number(bEl.value) < 0) bEl.value = 0;
+    if (gEl.value !== '' && Number(gEl.value) < 0) gEl.value = 0;
+    if (field === 'boys' && bEl.value !== '' && Number(bEl.value) > maxB) bEl.value = maxB;
+    if (field === 'girls' && gEl.value !== '' && Number(gEl.value) > maxG) gEl.value = maxG;
+
+    const b = toNum(bEl.value);
+    const g = toNum(gEl.value);
+    card.querySelector('.bulk-total').value = b + g;
+
+    let totalB = 0, totalG = 0;
+    document.querySelectorAll('.div-row-card').forEach(c => {
+      totalB += toNum(c.querySelector('.bulk-boys').value);
+      totalG += toNum(c.querySelector('.bulk-girls').value);
+    });
+    document.getElementById('bulkSumBoys').innerText = totalB;
+    document.getElementById('bulkSumGirls').innerText = totalG;
+    document.getElementById('bulkSumTotal').innerText = totalB + totalG;
+  }
+
+  async function submitSingleDivisionToFinalStrength(btnEl) {
+    const card = btnEl.closest('.div-row-card');
+    const div = card.getAttribute('data-division');
+    const selectedDate = document.getElementById('finalDateSelect').value;
+    const bStr = card.querySelector('.bulk-boys').value;
+    const gStr = card.querySelector('.bulk-girls').value;
+
+    if (bStr === '' && gStr === '') {
+      alert(div + ' ഡിവിഷന്റെ Noonmeal Boys / Girls എണ്ണം നൽകുക.');
+      return;
+    }
+
+    showLoader('Final_Strength-ലേക്ക് അപ്ഡേറ്റ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveDivisionNoonmealFinal', {
+        date: selectedDate,
+        division: div,
+        nmBoys: toNum(bStr),
+        nmGirls: toNum(gStr),
+        userName: currentUser.name
+      });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('അപ്ഡേറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  async function submitBulkDivisionsToFinalStrength() {
+    const selectedDate = document.getElementById('finalDateSelect').value;
+    const entries = [];
+
+    document.querySelectorAll('.div-row-card').forEach(card => {
+      const div = card.getAttribute('data-division');
+      const bStr = card.querySelector('.bulk-boys').value;
+      const gStr = card.querySelector('.bulk-girls').value;
+      const hasValue = (bStr !== '' || gStr !== '');
+
+      entries.push({
+        division: div,
+        nmBoys: toNum(bStr),
+        nmGirls: toNum(gStr),
+        hasValue: hasValue
+      });
+    });
+
+    if (!entries.some(e => e.hasValue)) {
+      alert('കുറഞ്ഞത് ഒരു ഡിവിഷന്റെയെങ്കിലും എണ്ണം നൽകുക.');
+      return;
+    }
+
+    showLoader('Final_Strength-ലേക്ക് സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('saveBulkDivisionNoonmealFinal', {
+        date: selectedDate,
+        entries: entries,
+        userName: currentUser.name
+      });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('അപ്ഡേറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
+  function showView(viewId, btn) {
+    ['entryView', 'finalAttendanceView', 'classStrengthView', 'adminUpdateView', 'monthlyAttendanceView', 'expenditureView'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById(viewId).classList.remove('hidden');
+
+    document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    if (viewId === 'monthlyAttendanceView') renderMonthlyAttendance();
+    if (viewId === 'expenditureView') renderExpenditureView();
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const savedUser = getSavedUserSession();
+    if (savedUser) {
+      applyLoggedInUI(savedUser);
+      await loadDashboard();
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      regs.forEach(reg => reg.update());
+    }).catch(() => {});
+  }
+</script>
+
+</body>
+</html>
