@@ -196,6 +196,17 @@
       padding-left: 8px;
       border-left: 4px solid var(--primary);
     }
+    .cat-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 22px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid #cbd5e1;
+    }
+    .cat-header-bar .sub-heading { margin: 0; }
     .badge { display: inline-block; background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; margin: 2px; }
     .badge-done { background: #dcfce7; color: #166534; }
     .status-pill-done { color: #15803d; font-weight: 700; font-size: 0.78rem; }
@@ -438,6 +449,27 @@
           </div>
           <button type="button" class="btn" style="margin-top:12px;" onclick="submitFinalStrength()">Final_Strength സേവ് ചെയ്യുക</button>
         </div>
+
+        <!-- FULL DATA CSV BACKUP & RESTORE -->
+        <div class="section-box" style="background:#f0fdf4; border-color:#bbf7d0;">
+          <h4>💾 Complete App Backup & Restore (CSV)</h4>
+          <p style="font-size:0.82rem; color:#475569; margin-bottom:10px;">
+            ആപ്പിലെ എല്ലാ പേജിലെയും (Class Strength, Daily Attendance, Final Strength, Rates, Expenditure, Actual Expense) മുഴുവൻ വിവരങ്ങളും CSV ആയി ഡൗൺലോഡ് ചെയ്യാനും, ആവശ്യമുള്ളപ്പോൾ തിരികെ അപ്‌ലോഡ് ചെയ്ത് റീസ്റ്റോർ ചെയ്യാനും സാധിക്കും.
+          </p>
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <button type="button" class="btn btn-excel" onclick="downloadFullBackupCSV()">⬇️ Download All Data (CSV Backup)</button>
+            </div>
+            <div>
+              <label for="backupCsvFileInput">Backup CSV ഫയൽ തിരഞ്ഞെടുക്കുക</label>
+              <div style="display:flex; gap:8px;">
+                <input type="file" id="backupCsvFileInput" accept=".csv" style="padding:7px; font-size:0.82rem;">
+                <button type="button" class="btn" style="width:auto; white-space:nowrap;" onclick="uploadAndRestoreBackupCSV()">⬆️ Upload & Restore</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="section-box">
           <h4>Teacher Edit Control</h4>
           <div id="adminEditLockStatus"></div>
@@ -468,11 +500,11 @@
       <div class="card">
         <div class="card-title">📅 Monthly Attendance & Allowed Amount</div>
         <div class="form-group" style="max-width:320px;">
-          <label for="monthlySelectInput">മാസം തിരഞ്ഞെടുക്കുക (Select Month)</label>
+          <label for="monthlySelectInput">Select Month</label>
           <input type="month" id="monthlySelectInput" onchange="renderMonthlyAttendance()">
           <div id="monthlyPeriodNote" style="font-size:0.8rem; color:var(--primary); font-weight:600; margin-top:4px;"></div>
         </div>
-        <div class="sub-heading">Noonmeal Monthly Attendance (1-ാം തീയതി മുതൽ)</div>
+        <div class="sub-heading">Noonmeal Monthly Attendance</div>
         <table>
           <thead>
             <tr>
@@ -496,7 +528,7 @@
               <td style="font-weight:700;" id="mNm6to8Total">0</td>
             </tr>
             <tr style="background:#d9efe9; font-weight:700;">
-              <td style="text-align:left; padding-left:8px;">Total Noonmeal (Std. 5 - 8)</td>
+              <td style="text-align:left; padding-left:8px;">Total Noonmeal (Std. 5 to 8)</td>
               <td id="mNmAllBoys">0</td>
               <td id="mNmAllGirls">0</td>
               <td id="mNmAllTotal">0</td>
@@ -573,9 +605,9 @@
               <td class="amount-cell" id="allowedAmtStd6to8">₹ 0.00</td>
             </tr>
             <tr style="background:#d9efe9; font-weight:700;">
-              <td style="text-align:left; padding-left:8px; color:var(--primary-dark);">5 - 8 Total Noonmeal Allowed Amount</td>
-              <td id="calcFormulaNm5to8Total">Std. 5 + Std. 6 - 8</td>
-              <td class="amount-cell" style="color:var(--primary-dark);" id="allowedAmtNm5to8Total">₹ 0.00</td>
+              <td style="text-align:left; padding-left:8px; color:#ff0000;">5 - 8 Total Noonmeal Allowed Amount</td>
+              <td id="calcFormulaNm5to8Total">Grand Total:</td>
+              <td class="amount-cell" style="color:#ff0000;" id="allowedAmtNm5to8Total">₹ 0.00</td>
             </tr>
             <tr style="background:#e1f5fe;">
               <td style="text-align:left; padding-left:8px; font-weight:600; color:#01579b;">Milk Monthly Allowed Amount</td>
@@ -674,6 +706,9 @@
             <tbody id="expTableBody"></tbody>
           </table>
         </div>
+
+        <!-- 3 SEPARATE CATEGORY TABLES FOR EXPENDITURE -->
+        <div id="expCategoryBreakdownContainer" style="margin-top:24px;"></div>
       </div>
     </div>
 
@@ -755,6 +790,9 @@
             <tbody id="actTableBody"></tbody>
           </table>
         </div>
+
+        <!-- 3 SEPARATE CATEGORY TABLES FOR ACTUAL EXPENSE -->
+        <div id="actCategoryBreakdownContainer" style="margin-top:24px;"></div>
       </div>
     </div>
 
@@ -1281,6 +1319,122 @@
     return filtered;
   }
 
+  // Filter entries by category: 'milk', 'egg', or 'other' (all except Milk & Egg)
+  function getCategoryEntries(entries, category) {
+    return entries.filter(item => {
+      const name = String(item.item || '').trim().toLowerCase();
+      if (category === 'milk') return name === 'milk';
+      if (category === 'egg') return name === 'egg';
+      return name !== 'milk' && name !== 'egg';
+    });
+  }
+
+  function buildSingleCategorySectionHtml(expenseType, category, title, headerColor, totalRowBg, entries) {
+    let total = 0;
+    let rowsHtml = '';
+    if (entries.length === 0) {
+      rowsHtml = `<tr><td colspan="4" style="color:#64748b; padding:12px;">ഈ വിഭാഗത്തിൽ രേഖകൾ ഒന്നും ലഭ്യമല്ല.</td></tr>`;
+    } else {
+      entries.forEach(item => {
+        const amt = toNum(item.amount);
+        total += amt;
+        const itemDisplay = item.details
+          ? `<strong>${item.item}</strong> — <span style="color:#475569;">${item.details}</span>`
+          : `<strong>${item.item}</strong>`;
+        rowsHtml += `
+          <tr>
+            <td>${formatDateDDMMYYYY(item.date)}</td>
+            <td>${item.voucherNo || '-'}</td>
+            <td style="text-align:left; padding-left:8px;">${itemDisplay}</td>
+            <td class="amount-cell" style="padding-right:8px;">${formatCurrency(amt)}</td>
+          </tr>`;
+      });
+    }
+    rowsHtml += `
+      <tr style="background:${totalRowBg}; font-weight:700; font-size:0.92rem;">
+        <td colspan="3" style="text-align:right; padding-right:10px;">Grand Total (${title})</td>
+        <td class="amount-cell" style="padding-right:8px; color:${headerColor};">${formatCurrency(total)}</td>
+      </tr>`;
+
+    return `
+      <div class="cat-header-bar">
+        <div class="sub-heading" style="border-left-color:${headerColor}; color:${headerColor};">${title}</div>
+        <button type="button" class="btn btn-sm btn-excel" onclick="exportCategoryExcel('${expenseType}', '${category}')">📊 Download Excel</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="background:${headerColor}; width:16%;">Date</th>
+              <th style="background:${headerColor}; width:18%;">Voucher No</th>
+              <th style="background:${headerColor}; text-align:left; padding-left:8px;">Item & Details</th>
+              <th style="background:${headerColor}; text-align:right; padding-right:8px; width:20%;">Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderCategoryBreakdowns(expenseType, entries) {
+    const prefix = expenseType === 'actual' ? 'act' : 'exp';
+    const containerId = prefix + 'CategoryBreakdownContainer';
+    const milkEntries = getCategoryEntries(entries, 'milk');
+    const eggEntries = getCategoryEntries(entries, 'egg');
+    const otherEntries = getCategoryEntries(entries, 'other');
+
+    const html =
+      buildSingleCategorySectionHtml(expenseType, 'milk', '1. Milk Statement (പാൽ കണക്കുകൾ)', '#0277bd', '#e1f5fe', milkEntries) +
+      buildSingleCategorySectionHtml(expenseType, 'egg', '2. Egg Statement (മുട്ട കണക്കുകൾ)', '#e65100', '#fff3e0', eggEntries) +
+      buildSingleCategorySectionHtml(expenseType, 'other', '3. Noonmeal & Other Items Statement (മറ്റു സാധനങ്ങൾ)', '#006b5e', '#d9efe9', otherEntries);
+
+    setHtml(containerId, html);
+  }
+
+  function exportCategoryExcel(expenseType, category) {
+    const prefix = expenseType === 'actual' ? 'act' : 'exp';
+    const selectedMonth = document.getElementById(prefix + 'MonthSelect').value;
+    if (!selectedMonth) { alert('മാസം തിരഞ്ഞെടുക്കുക.'); return; }
+
+    const allEntries = getSortedMonthExpenseEntries(expenseType, selectedMonth);
+    const catEntries = getCategoryEntries(allEntries, category);
+    if (catEntries.length === 0) { alert('ഡൗൺലോഡ് ചെയ്യാൻ ഈ വിഭാഗത്തിൽ ഡാറ്റയൊന്നും ലഭ്യമല്ല.'); return; }
+
+    const catLabels = {
+      milk: 'Milk_Statement',
+      egg: 'Egg_Statement',
+      other: 'Noonmeal_Other_Items_Statement'
+    };
+    const catTitles = {
+      milk: `MILK STATEMENT - ${expenseType.toUpperCase()} (${selectedMonth})`,
+      egg: `EGG STATEMENT - ${expenseType.toUpperCase()} (${selectedMonth})`,
+      other: `NOONMEAL & OTHER ITEMS STATEMENT - ${expenseType.toUpperCase()} (${selectedMonth})`
+    };
+
+    let grandTotal = 0;
+    const rows = catEntries.map(item => {
+      const amt = toNum(item.amount);
+      grandTotal += amt;
+      const fullItem = item.details ? `${item.item} - ${item.details}` : item.item;
+      return [formatDateDDMMYYYY(item.date), item.voucherNo || '-', fullItem, Number(amt.toFixed(2))];
+    });
+
+    const wsData = [
+      [catTitles[category]],
+      [],
+      ['Date', 'Voucher No', 'Item', 'Amount (Rs.)'],
+      ...rows,
+      [],
+      ['', '', 'Grand Total', Number(grandTotal.toFixed(2))]
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 45 }, { wch: 16 }];
+    XLSX.utils.book_append_sheet(wb, ws, catLabels[category].slice(0, 31));
+    XLSX.writeFile(wb, `${expenseType}_${catLabels[category]}_${selectedMonth}.xlsx`);
+  }
+
   function renderExpenseTable(expenseType) {
     if (!isAdminUser() || !appData) return;
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
@@ -1332,6 +1486,9 @@
     setText(prefix + 'SpentTotalDisplay', formatCurrency(totalSpent));
     setText(prefix + 'BalanceDisplay', formatCurrency(allowedForMonth - totalSpent));
     setHtml(prefix + 'TableBody', tbodyHtml);
+
+    // Render the 3 separate category tables below
+    renderCategoryBreakdowns(expenseType, entries);
   }
 
   async function copyActualToExpenditure(rowIndex) {
@@ -1546,6 +1703,254 @@
       });
       doc.save(`${expenseType}_${selectedMonth}.pdf`);
     }
+  }
+
+  // FULL APP CSV BACKUP & RESTORE
+  function escapeCsvCell(val) {
+    const str = (val === null || val === undefined) ? '' : String(val);
+    if (/[",\r\n]/.test(str)) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function downloadFullBackupCSV() {
+    if (!appData) { alert('ഡാറ്റ ലോഡ് ആയിട്ടില്ല.'); return; }
+    const rows = [
+      ['Section', 'Col1', 'Col2', 'Col3', 'Col4', 'Col5', 'Col6', 'Col7', 'Col8', 'Col9', 'Col10']
+    ];
+
+    // 1. Class Strength
+    (appData.classStrength || []).forEach(c => {
+      rows.push(['CLASS_STRENGTH', c.division || '', c.teacher || '', toNum(c.boys), toNum(c.girls), toNum(c.total), '', '', '', '', '']);
+    });
+
+    // 2. Daily Attendance
+    Object.entries(appData.attendanceByDate || {}).forEach(([dt, divMap]) => {
+      Object.entries(divMap).forEach(([div, rec]) => {
+        rows.push(['DAILY_ATTENDANCE', dt, div, toNum(rec.boys), toNum(rec.girls), toNum(rec.total), '', '', '', '', '']);
+      });
+    });
+
+    // 3. Final Strength
+    Object.entries(appData.finalByDateDiv || {}).forEach(([dt, divMap]) => {
+      Object.entries(divMap).forEach(([div, rec]) => {
+        rows.push([
+          'FINAL_STRENGTH', dt, div,
+          toNum(rec.nmBoys), toNum(rec.nmGirls), toNum(rec.nmTotal),
+          rec.milkNumber || '', toNum(rec.milkBoys), toNum(rec.milkGirls),
+          rec.eggNumber || '', `${toNum(rec.eggBoys)}|${toNum(rec.eggGirls)}`
+        ]);
+      });
+    });
+
+    // 4. Allowed Rates
+    const r = appData.allowedRates || {};
+    rows.push(['ALLOWED_RATES', toNum(r.std5Rate), toNum(r.std6to8Rate), toNum(r.milkRate), toNum(r.eggRate), '', '', '', '', '', '']);
+
+    // 5. Expenditures
+    (appData.expenditures || []).forEach(e => {
+      rows.push(['EXPENDITURE', e.date || '', e.voucherNo || '', e.item || '', e.details || '', toNum(e.amount), toNum(e.sortOrder), '', '', '', '']);
+    });
+
+    // 6. Actual Expenses
+    (appData.actualExpenses || []).forEach(a => {
+      rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), '', '', '', '']);
+    });
+
+    const csvContent = '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const todayStr = (appData.activeDate || new Date().toISOString().slice(0, 10));
+    link.href = url;
+    link.download = `Noonmeal_Full_Backup_${todayStr}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function parseCsvRows(csvText) {
+    const rows = [];
+    let currentRow = [];
+    let currentCell = '';
+    let inQuotes = false;
+    const text = csvText.replace(/^\uFEFF/, '');
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          currentCell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          currentCell += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          currentRow.push(currentCell);
+          currentCell = '';
+        } else if (ch === '\r' && next === '\n') {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = '';
+          i++;
+        } else if (ch === '\n' || ch === '\r') {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = '';
+        } else {
+          currentCell += ch;
+        }
+      }
+    }
+    if (currentCell !== '' || currentRow.length > 0) {
+      currentRow.push(currentCell);
+      rows.push(currentRow);
+    }
+    return rows;
+  }
+
+  async function uploadAndRestoreBackupCSV() {
+    const fileInput = document.getElementById('backupCsvFileInput');
+    if (!fileInput.files || fileInput.files.length === 0) {
+      alert('ദയവായി ഒരു Backup CSV ഫയൽ തിരഞ്ഞെടുക്കുക.');
+      return;
+    }
+    if (!confirm('ഈ Backup CSV ഫയലിലെ വിവരങ്ങൾ ആപ്പിലേക്ക് റീസ്റ്റോർ ചെയ്യണോ?')) return;
+
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      try {
+        const rows = parseCsvRows(e.target.result);
+        const parsedBackup = {
+          classStrength: [],
+          dailyAttendance: [],
+          finalStrength: [],
+          allowedRates: null,
+          expenditures: [],
+          actualExpenses: []
+        };
+
+        rows.forEach((cols, idx) => {
+          if (idx === 0 || !cols[0]) return;
+          const sec = String(cols[0]).trim();
+          if (sec === 'CLASS_STRENGTH') {
+            parsedBackup.classStrength.push({
+              division: cols[1] || '',
+              teacher: cols[2] || '',
+              boys: toNum(cols[3]),
+              girls: toNum(cols[4]),
+              total: toNum(cols[5])
+            });
+          } else if (sec === 'DAILY_ATTENDANCE') {
+            parsedBackup.dailyAttendance.push({
+              date: cols[1] || '',
+              division: cols[2] || '',
+              boys: toNum(cols[3]),
+              girls: toNum(cols[4]),
+              total: toNum(cols[5])
+            });
+          } else if (sec === 'FINAL_STRENGTH') {
+            const eggParts = String(cols[10] || '0|0').split('|');
+            const eggB = toNum(eggParts[0]), eggG = toNum(eggParts[1]);
+            const milkB = toNum(cols[7]), milkG = toNum(cols[8]);
+            parsedBackup.finalStrength.push({
+              date: cols[1] || '',
+              division: cols[2] || 'ALL',
+              nmBoys: toNum(cols[3]),
+              nmGirls: toNum(cols[4]),
+              nmTotal: toNum(cols[5]),
+              milkNumber: cols[6] || '',
+              milkBoys: milkB,
+              milkGirls: milkG,
+              milkTotal: milkB + milkG,
+              eggNumber: cols[9] || '',
+              eggBoys: eggB,
+              eggGirls: eggG,
+              eggTotal: eggB + eggG
+            });
+          } else if (sec === 'ALLOWED_RATES') {
+            parsedBackup.allowedRates = {
+              std5Rate: toNum(cols[1]),
+              std6to8Rate: toNum(cols[2]),
+              milkRate: toNum(cols[3]),
+              eggRate: toNum(cols[4])
+            };
+          } else if (sec === 'EXPENDITURE') {
+            parsedBackup.expenditures.push({
+              date: cols[1] || '',
+              voucherNo: cols[2] || '',
+              item: cols[3] || '',
+              details: cols[4] || '',
+              amount: toNum(cols[5]),
+              sortOrder: toNum(cols[6])
+            });
+          } else if (sec === 'ACTUAL_EXPENSE') {
+            parsedBackup.actualExpenses.push({
+              date: cols[1] || '',
+              voucherNo: cols[2] || '',
+              item: cols[3] || '',
+              details: cols[4] || '',
+              amount: toNum(cols[5]),
+              sortOrder: toNum(cols[6])
+            });
+          }
+        });
+
+        showLoader('Backup ഡാറ്റ അപ്‌ലോഡ് ചെയ്യുന്നു...');
+        try {
+          const res = await callApi('restoreBackupData', {
+            backup: parsedBackup,
+            userName: currentUser.name
+          });
+          if (res && res.success) {
+            alert(res.message || 'Backup വിജയകരമായി റീസ്റ്റോർ ചെയ്തു!');
+            fileInput.value = '';
+            await loadDashboard();
+            return;
+          }
+        } catch (apiErr) {
+          console.warn('Backend restoreBackupData fallback:', apiErr);
+        }
+
+        // Local memory fallback if backend action isn't added yet
+        if (parsedBackup.classStrength.length) appData.classStrength = parsedBackup.classStrength;
+        if (parsedBackup.allowedRates) appData.allowedRates = parsedBackup.allowedRates;
+        if (parsedBackup.expenditures.length) {
+          appData.expenditures = parsedBackup.expenditures.map((x, i) => ({ ...x, rowIndex: i + 2 }));
+        }
+        if (parsedBackup.actualExpenses.length) {
+          appData.actualExpenses = parsedBackup.actualExpenses.map((x, i) => ({ ...x, rowIndex: i + 2 }));
+        }
+        parsedBackup.dailyAttendance.forEach(d => {
+          if (!appData.attendanceByDate[d.date]) appData.attendanceByDate[d.date] = {};
+          appData.attendanceByDate[d.date][d.division] = { boys: d.boys, girls: d.girls, total: d.total };
+        });
+        parsedBackup.finalStrength.forEach(f => {
+          if (!appData.finalByDateDiv[f.date]) appData.finalByDateDiv[f.date] = {};
+          appData.finalByDateDiv[f.date][f.division] = f;
+        });
+
+        renderAll();
+        hideLoader();
+        fileInput.value = '';
+        alert('CSV ഫയലിലെ വിവരങ്ങൾ ആപ്പിൽ ലോഡ് ചെയ്തിട്ടുണ്ട്.');
+      } catch (err) {
+        hideLoader();
+        alert('CSV ഫയൽ വായിക്കുന്നതിൽ പിശക് സംഭവിച്ചു: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
   }
 
   // EXISTING ADMIN & ENTRY FUNCTIONS
