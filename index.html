@@ -67,6 +67,12 @@
       background: #0277bd; margin-bottom: 12px;
     }
     .btn-copy:hover { background: #01579b; }
+    .btn-whatsapp {
+      background: #25D366; color: #fff; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 2px 6px rgba(37, 211, 102, 0.35);
+    }
+    .btn-whatsapp:hover { background: #1ebe57; }
     .btn-danger {
       background: #c62828;
     }
@@ -120,6 +126,25 @@
     .section-box h4 {
       font-size: 0.88rem; color: var(--primary-dark); margin-bottom: 8px;
     }
+    .wa-share-box {
+      border: 1.5px solid #b9f6ca; background: #f1fbf4; padding: 12px;
+      border-radius: 10px; margin-top: 14px;
+    }
+    .wa-share-title {
+      font-size: 0.84rem; font-weight: 700; color: #1b5e20; margin-bottom: 8px;
+    }
+    .wa-class-checks {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px;
+    }
+    .wa-check-label {
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      background: #ffffff; border: 1.5px solid #a5d6a7; border-radius: 8px;
+      padding: 7px 4px; font-size: 0.82rem; font-weight: 700; color: #1b5e20;
+      cursor: pointer; margin-bottom: 0; user-select: none;
+    }
+    .wa-check-label input[type="checkbox"] {
+      width: 16px; height: 16px; accent-color: #25D366; cursor: pointer; margin: 0;
+    }
     .div-row-card {
       border: 1px solid #dce8e6; background: #fcfdfd; border-radius: 8px;
       padding: 10px; margin-bottom: 10px;
@@ -165,7 +190,7 @@
 
 <header>
   <h1>🍛 Noonmeal Management System</h1>
-  <p>ദൈനംദിന ഹാജർ & ഉച്ചഭക്ഷണ കണക്കുകൾ</p>
+  <p>Daily Attendance - 18027 GHSS Pandikkad</p>
 </header>
 
 <div class="container">
@@ -174,7 +199,7 @@
   <div id="loginSection" class="card">
     <div class="card-title">Mobile Login</div>
     <div class="tabs">
-      <button type="button" class="tab-btn active" id="tabGuest" onclick="setLoginMode('Guest')">Guest Login (Teacher)</button>
+      <button type="button" class="tab-btn active" id="tabGuest" onclick="setLoginMode('Guest')">Teacher Login</button>
       <button type="button" class="tab-btn" id="tabAdmin" onclick="setLoginMode('Admin')">Admin Login</button>
     </div>
     <div class="form-group">
@@ -254,7 +279,7 @@
         <button type="button" class="btn" id="submitAttendanceBtn" onclick="submitAttendance()">ഹാജർ സേവ് ചെയ്യുക</button>
       </div>
 
-      <!-- ADMIN ONLY: TOTAL SUMMARY CARD -->
+      <!-- ADMIN ONLY: TOTAL SUMMARY CARD + CLASS CHECKBOX WHATSAPP SHARE -->
       <div class="card hidden" id="adminTodaySummaryCard">
         <div class="card-title">ഇന്നത്തെ ആകെ ഹാജർ (Submitted Divisions)</div>
         <div class="grid-3">
@@ -262,9 +287,22 @@
           <div class="stat-box"><span>Girls</span><strong id="sumGirls">0</strong></div>
           <div class="stat-box"><span>Total</span><strong id="sumTotal">0</strong></div>
         </div>
+
+        <div class="wa-share-box">
+          <div class="wa-share-title">📲 WhatsApp ഷെയർ ചെയ്യേണ്ട ക്ലാസ്സുകൾ തിരഞ്ഞെടുക്കുക:</div>
+          <div class="wa-class-checks">
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-today" value="5" checked> Class 5</label>
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-today" value="6" checked> Class 6</label>
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-today" value="7" checked> Class 7</label>
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-today" value="8" checked> Class 8</label>
+          </div>
+          <button type="button" class="btn btn-whatsapp" onclick="shareWhatsAppReport('today')">
+            📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക
+          </button>
+        </div>
       </div>
 
-      <!-- GUEST ONLY: CLASS 5, 6, 7, 8 DIVISION-WISE SAVED ATTENDANCE TABLE WITH EDIT BUTTON -->
+      <!-- TEACHER ONLY: CLASS 5, 6, 7, 8 DIVISION-WISE SAVED ATTENDANCE TABLE WITH EDIT BUTTON -->
       <div class="card hidden" id="guestDivisionListCard">
         <div class="card-title">
           <span>📋 ഇന്നത്തെ ക്ലാസ് തിരിച്ചുള്ള ഹാജർ (Class 5, 6, 7, 8)</span>
@@ -296,15 +334,32 @@
           <input type="date" id="finalDateSelect" onchange="renderFinalAttendanceDetails()">
         </div>
         <div id="finalDetailsContainer"></div>
+
+        <!-- WHATSAPP SHARE WITH CLASS 5, 6, 7, 8 CHECKBOXES -->
+        <div class="wa-share-box">
+          <div class="wa-share-title">📲 WhatsApp ഷെയർ ചെയ്യേണ്ട ക്ലാസ്സുകൾ തിരഞ്ഞെടുക്കുക:</div>
+          <div class="wa-class-checks">
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="5" checked> Class 5</label>
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="6" checked> Class 6</label>
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="7" checked> Class 7</label>
+            <label class="wa-check-label"><input type="checkbox" class="wa-cls-selected" value="8" checked> Class 8</label>
+          </div>
+          <button type="button" class="btn btn-whatsapp" onclick="shareWhatsAppReport('selected')">
+            📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക
+          </button>
+        </div>
       </div>
 
-      <!-- ADMIN ONLY: DIVISION-WISE EDIT & BULK UPDATE -->
+      <!-- ADMIN ONLY: DIVISION-WISE NOONMEAL ATTENDANCE UPDATE TO FINAL_STRENGTH (COLS C, D, E) -->
       <div class="card hidden" id="adminDivisionUpdateCard">
         <div class="card-title">
-          <span>📋 Division-wise Attendance (ഓരോ ഡിവിഷനും താഴെ അപ്ഡേറ്റ് ചെയ്യുക)</span>
+          <span>🍛 Noonmeal Attendance Update (Division-wise → Final_Strength Col C, D, E)</span>
         </div>
+        <p style="font-size:0.78rem; color:#555; margin-bottom:10px;">
+          * ഇവിടെ നൽകുന്ന <strong>Noonmeal Attendance</strong> വിവരങ്ങൾ <strong>Final_Strength</strong> ഷീറ്റിലെ <strong>കോളം C (Boys), കോളം D (Girls), കോളം E (Total)</strong> എന്നിവയിൽ നിലവിലുള്ള ഡാറ്റകൾക്ക് താഴെയായി Division-wise സേവ് ആകും.
+        </p>
         <div id="divisionWiseUpdateList"></div>
-        <button type="button" class="btn" style="margin-top:12px;" onclick="submitBulkDivisions()">എല്ലാ ഡിവിഷനുകളും ഒരുമിച്ച് അപ്ഡേറ്റ് ചെയ്യുക (Save All)</button>
+        <button type="button" class="btn" style="margin-top:12px;" onclick="submitBulkDivisionsToFinalStrength()">എല്ലാ ഡിവിഷനുകളുടെയും Noonmeal Attendance സേവ് ചെയ്യുക (Save All)</button>
       </div>
     </div>
 
@@ -540,7 +595,8 @@
         document.getElementById('loginSection').classList.add('hidden');
         document.getElementById('appSection').classList.remove('hidden');
         document.getElementById('userNameDisplay').innerText = currentUser.name || '';
-        document.getElementById('userRoleDisplay').innerText = (currentUser.role || loginMode) + ' | ' + (currentUser.mobile || mobile);
+        const displayRole = isAdminUser() ? 'Admin' : 'Teacher';
+        document.getElementById('userRoleDisplay').innerText = displayRole + ' | ' + (currentUser.mobile || mobile);
         
         if (isAdminUser()) {
           document.getElementById('adminNavPill').classList.remove('hidden');
@@ -655,6 +711,95 @@
     return strA.localeCompare(strB);
   }
 
+  function formatDateDDMMYYYY(isoDate) {
+    if (!isoDate) return '';
+    const parts = String(isoDate).split('-');
+    if (parts.length === 3) {
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return isoDate;
+  }
+
+  // WHATSAPP SHARE FUNCTION (SELECTED CLASSES ONLY: CLASS 5, 6, 7, 8)
+  function shareWhatsAppReport(mode) {
+    if (!appData) {
+      alert('ഡാറ്റ ലോഡ് ആയിട്ടില്ല.');
+      return;
+    }
+
+    const selectorClass = (mode === 'selected') ? '.wa-cls-selected:checked' : '.wa-cls-today:checked';
+    const selectedClasses = Array.from(document.querySelectorAll(selectorClass)).map(cb => cb.value);
+
+    if (selectedClasses.length === 0) {
+      alert('ദയവായി WhatsApp വഴി ഷെയർ ചെയ്യേണ്ട ഒന്നോ അതിലധികമോ ക്ലാസ്സുകൾ (Class 5, 6, 7, 8) തിരഞ്ഞെടുക്കുക.');
+      return;
+    }
+
+    const targetDate = (mode === 'selected')
+      ? (document.getElementById('finalDateSelect').value || appData.activeDate)
+      : appData.activeDate;
+
+    const formattedDate = formatDateDDMMYYYY(targetDate);
+    const attendanceByDate = appData.attendanceByDate || {};
+    const finalByDateDiv = appData.finalByDateDiv || {};
+
+    const dateDivMap = attendanceByDate[targetDate] || {};
+    const dateFinalMap = finalByDateDiv[targetDate] || {};
+
+    let msg = `🍛 *NOONMEAL ATTENDANCE*\n`;
+    msg += `📅 *Date:* ${formattedDate}\n`;
+    msg += `------------------------\n`;
+
+    let grandB = 0;
+    let grandG = 0;
+    let hasAnyData = false;
+
+    selectedClasses.forEach(clsNum => {
+      let cBoys = 0;
+      let cGirls = 0;
+
+      // Check Final_Strength division entries first, fallback to Daily_Attendance
+      const allDivs = new Set([
+        ...Object.keys(dateDivMap),
+        ...Object.keys(dateFinalMap).filter(k => k !== 'ALL')
+      ]);
+
+      allDivs.forEach(divName => {
+        const cleanDiv = String(divName).trim();
+        if (cleanDiv.startsWith(clsNum)) {
+          if (dateFinalMap[divName]) {
+            cBoys += Number(dateFinalMap[divName].nmBoys) || 0;
+            cGirls += Number(dateFinalMap[divName].nmGirls) || 0;
+            hasAnyData = true;
+          } else if (dateDivMap[divName]) {
+            cBoys += Number(dateDivMap[divName].boys) || 0;
+            cGirls += Number(dateDivMap[divName].girls) || 0;
+            hasAnyData = true;
+          }
+        }
+      });
+
+      const cTot = cBoys + cGirls;
+      grandB += cBoys;
+      grandG += cGirls;
+
+      msg += `*Class ${clsNum}:* Boys: ${cBoys} | Girls: ${cGirls} | *Total: ${cTot}*\n`;
+    });
+
+    if (!hasAnyData) {
+      alert('തിരഞ്ഞെടുത്ത ക്ലാസ്സുകളിൽ ഈ തീയതിയിൽ ഹാജർ വിവരങ്ങൾ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.');
+      return;
+    }
+
+    msg += `------------------------\n`;
+    msg += `*Total (${selectedClasses.map(c => 'Class ' + c).join(', ')}):*\n`;
+    msg += `Boys: *${grandB}* | Girls: *${grandG}* | *Grand Total: ${grandB + grandG}*`;
+
+    const encodedText = encodeURIComponent(msg);
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+    window.open(whatsappUrl, '_blank');
+  }
+
   function renderGuestDivisionTable() {
     if (isAdminUser() || !appData) return;
 
@@ -670,7 +815,6 @@
       bannerEl.innerHTML = '';
     }
 
-    // Filter Class 5, 6, 7, 8 divisions and sort in ascending order (5A, 5B... 6A... 7A... 8A...)
     const divs5to8 = classStrength
       .filter(c => /^[5678]/.test(String(c.division || '').trim()))
       .sort((a, b) => compareClassDivision(a.division, b.division));
@@ -767,7 +911,6 @@
       document.getElementById('sumGirls').innerText = todaySummary.girls || 0;
       document.getElementById('sumTotal').innerText = todaySummary.total || 0;
 
-      // Update Admin Edit Lock Status UI
       const lockStatusEl = document.getElementById('adminEditLockStatus');
       if (appData.isEditDisabled) {
         lockStatusEl.innerHTML = `<div class="lock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Disabled</strong> (അടുത്ത ദിവസം രാവിലെ 8:00 മണിക്ക് തനിയെ Enable ആകും: ${appData.disabledUntilText})</div>`;
@@ -1032,7 +1175,6 @@
     calcEntryTotal();
   }
 
-  // Strictly block entering numbers greater than Class Strength Boys/Girls
   function enforceStrengthLimit(field) {
     const div = document.getElementById('divisionSelect').value;
     const classStrength = (appData && Array.isArray(appData.classStrength)) ? appData.classStrength : [];
@@ -1151,9 +1293,6 @@
     }
   }
 
-  // Final Attendance Table with "Number" column BEFORE "Boys":
-  // Col F -> shown in Number column for Milk Attendance
-  // Col J -> shown in Number column for Egg Attendance
   function renderFinalStrengthTableHtml(title, clsInfo, rec) {
     const milkNumDisplay = (rec.milkNumber !== undefined && rec.milkNumber !== null && String(rec.milkNumber).trim() !== '')
       ? `<span class="num-pill">${rec.milkNumber}</span>`
@@ -1268,21 +1407,30 @@
       container.innerHTML = adminHtml;
     }
 
-    // Division-wise attendance editor below
+    // ADMIN NOONMEAL DIVISION-WISE UPDATE LIST (FOR FINAL_STRENGTH COLS C, D, E)
     let divListHtml = '';
     let sumB = 0, sumG = 0;
 
     classStrength.forEach(cls => {
       const div = cls.division;
-      const entry = dateDivMap[div];
-      const bVal = entry ? entry.boys : '';
-      const gVal = entry ? entry.girls : '';
-      const tVal = entry ? entry.total : 0;
-      if (entry) { sumB += Number(entry.boys) || 0; sumG += Number(entry.girls) || 0; }
+      const finalEntry = dateFinalMap[div];
+      const dailyEntry = dateDivMap[div];
+      const sourceEntry = finalEntry || dailyEntry;
 
-      const statusBadge = entry
-        ? `<span style="font-size:0.75rem; color:#2e7d32;">✅ Entered</span>`
-        : `<span style="font-size:0.75rem; color:#d32f2f;">⏳ Pending</span>`;
+      const bVal = sourceEntry ? (finalEntry ? finalEntry.nmBoys : dailyEntry.boys) : '';
+      const gVal = sourceEntry ? (finalEntry ? finalEntry.nmGirls : dailyEntry.girls) : '';
+      const tVal = sourceEntry ? (finalEntry ? finalEntry.nmTotal : dailyEntry.total) : 0;
+
+      if (sourceEntry) {
+        sumB += Number(bVal) || 0;
+        sumG += Number(gVal) || 0;
+      }
+
+      const statusBadge = finalEntry
+        ? `<span style="font-size:0.75rem; color:#1b5e20; font-weight:700;">✅ Final Saved</span>`
+        : (dailyEntry
+          ? `<span style="font-size:0.75rem; color:#0277bd;">📝 Daily Entered</span>`
+          : `<span style="font-size:0.75rem; color:#d32f2f;">⏳ Pending</span>`);
 
       divListHtml += `
         <div class="div-row-card" data-division="${div}" data-max-boys="${cls.boys}" data-max-girls="${cls.girls}">
@@ -1292,19 +1440,19 @@
           </div>
           <div class="grid-4">
             <div>
-              <label>Boys</label>
+              <label>NM Boys (Col C)</label>
               <input type="number" class="bulk-boys" min="0" max="${cls.boys}" placeholder="0" value="${bVal}" oninput="recalcDivisionRow(this, 'boys')">
             </div>
             <div>
-              <label>Girls</label>
+              <label>NM Girls (Col D)</label>
               <input type="number" class="bulk-girls" min="0" max="${cls.girls}" placeholder="0" value="${gVal}" oninput="recalcDivisionRow(this, 'girls')">
             </div>
             <div>
-              <label>Total</label>
+              <label>Total (Col E)</label>
               <input type="number" class="bulk-total" readonly value="${tVal}">
             </div>
             <div>
-              <button type="button" class="btn btn-sm" onclick="submitSingleDivisionRow(this)">Update</button>
+              <button type="button" class="btn btn-sm" onclick="submitSingleDivisionToFinalStrength(this)">Update</button>
             </div>
           </div>
         </div>
@@ -1313,8 +1461,8 @@
 
     divListHtml += `
       <div class="stat-box" style="margin-top:10px; display:flex; justify-content:space-around;">
-        <div><span>Total Boys</span><strong id="bulkSumBoys">${sumB}</strong></div>
-        <div><span>Total Girls</span><strong id="bulkSumGirls">${sumG}</strong></div>
+        <div><span>Total NM Boys</span><strong id="bulkSumBoys">${sumB}</strong></div>
+        <div><span>Total NM Girls</span><strong id="bulkSumGirls">${sumG}</strong></div>
         <div><span>Grand Total</span><strong id="bulkSumTotal">${sumB + sumG}</strong></div>
       </div>
     `;
@@ -1348,7 +1496,7 @@
     document.getElementById('bulkSumTotal').innerText = totalB + totalG;
   }
 
-  async function submitSingleDivisionRow(btnEl) {
+  async function submitSingleDivisionToFinalStrength(btnEl) {
     const card = btnEl.closest('.div-row-card');
     const div = card.getAttribute('data-division');
     const selectedDate = document.getElementById('finalDateSelect').value;
@@ -1356,21 +1504,18 @@
     const gStr = card.querySelector('.bulk-girls').value;
 
     if (bStr === '' && gStr === '') {
-      alert(div + ' ഡിവിഷന്റെ Boys / Girls എണ്ണം നൽകുക.');
+      alert(div + ' ഡിവിഷന്റെ Noonmeal Boys / Girls എണ്ണം നൽകുക.');
       return;
     }
 
-    showLoader('അപ്ഡേറ്റ് ചെയ്യുന്നു...');
+    showLoader('Final_Strength-ലേക്ക് അപ്ഡേറ്റ് ചെയ്യുന്നു...');
     try {
-      const res = await callApi('saveAttendance', {
+      const res = await callApi('saveDivisionNoonmealFinal', {
         date: selectedDate,
         division: div,
-        boys: Number(bStr) || 0,
-        girls: Number(gStr) || 0,
-        userName: currentUser.name,
-        mobile: currentUser.mobile,
-        isEdit: true,
-        isAdmin: isAdminUser()
+        nmBoys: Number(bStr) || 0,
+        nmGirls: Number(gStr) || 0,
+        userName: currentUser.name
       });
       alert(res.message);
       await loadDashboard();
@@ -1380,7 +1525,7 @@
     }
   }
 
-  async function submitBulkDivisions() {
+  async function submitBulkDivisionsToFinalStrength() {
     const selectedDate = document.getElementById('finalDateSelect').value;
     const entries = [];
 
@@ -1392,19 +1537,23 @@
 
       entries.push({
         division: div,
-        boys: Number(bStr) || 0,
-        girls: Number(gStr) || 0,
+        nmBoys: Number(bStr) || 0,
+        nmGirls: Number(gStr) || 0,
         hasValue: hasValue
       });
     });
 
-    showLoader('സേവ് ചെയ്യുന്നു...');
+    if (!entries.some(e => e.hasValue)) {
+      alert('കുറഞ്ഞത് ഒരു ഡിവിഷന്റെയെങ്കിലും എണ്ണം നൽകുക.');
+      return;
+    }
+
+    showLoader('Final_Strength-ലേക്ക് സേവ് ചെയ്യുന്നു...');
     try {
-      const res = await callApi('saveBulkDivisionAttendance', {
+      const res = await callApi('saveBulkDivisionNoonmealFinal', {
         date: selectedDate,
         entries: entries,
-        userName: currentUser.name,
-        mobile: currentUser.mobile
+        userName: currentUser.name
       });
       alert(res.message);
       await loadDashboard();
