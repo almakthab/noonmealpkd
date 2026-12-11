@@ -190,7 +190,7 @@
 
 <header>
   <h1>🍛 Noonmeal Management System</h1>
-  <p>Daily Attendance - 18027 GHSS Pandikkad</p>
+  <p>ദൈനംദിന ഹാജർ & ഉച്ചഭക്ഷണ കണക്കുകൾ</p>
 </header>
 
 <div class="container">
@@ -591,6 +591,13 @@
         password: loginMode === 'Admin' ? password : ''
       });
       if (res && res.success && res.user) {
+        const userRoleLower = String(res.user.role || '').trim().toLowerCase();
+        if (loginMode !== 'Admin' && userRoleLower === 'admin') {
+          hideLoader();
+          document.getElementById('loginError').innerText = 'ഇത് Admin നമ്പറാണ്. Teacher Login വഴി പ്രവേശിക്കാൻ കഴിയില്ല; ദയവായി Admin Login തിരഞ്ഞെടുക്കുക.';
+          return;
+        }
+
         currentUser = res.user;
         document.getElementById('loginSection').classList.add('hidden');
         document.getElementById('appSection').classList.remove('hidden');
@@ -720,7 +727,6 @@
     return isoDate;
   }
 
-  // WHATSAPP SHARE FUNCTION (SELECTED CLASSES ONLY: CLASS 5, 6, 7, 8)
   function shareWhatsAppReport(mode) {
     if (!appData) {
       alert('ഡാറ്റ ലോഡ് ആയിട്ടില്ല.');
@@ -758,7 +764,6 @@
       let cBoys = 0;
       let cGirls = 0;
 
-      // Check Final_Strength division entries first, fallback to Daily_Attendance
       const allDivs = new Set([
         ...Object.keys(dateDivMap),
         ...Object.keys(dateFinalMap).filter(k => k !== 'ALL')
@@ -921,7 +926,6 @@
       renderGuestDivisionTable();
     }
 
-    // Admin Date Selector
     const adminDateSel = document.getElementById('adminDateSelect');
     const prevAdminDate = adminDateSel.value;
     adminDateSel.innerHTML = '';
@@ -939,7 +943,6 @@
     }
     onAdminDateChange();
 
-    // Class Strength Table
     let csHtml = '';
     let totB = 0, totG = 0, totAll = 0;
     sortedCS.forEach(r => {
@@ -966,7 +969,6 @@
       </tr>`;
     document.getElementById('classStrengthBody').innerHTML = csHtml;
 
-    // Final Attendance Date Input
     const dateInput = document.getElementById('finalDateSelect');
     if (!dateInput.value) {
       dateInput.value = activeDate;
@@ -1407,7 +1409,6 @@
       container.innerHTML = adminHtml;
     }
 
-    // ADMIN NOONMEAL DIVISION-WISE UPDATE LIST (FOR FINAL_STRENGTH COLS C, D, E)
     let divListHtml = '';
     let sumB = 0, sumG = 0;
 
