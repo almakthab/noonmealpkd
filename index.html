@@ -141,6 +141,23 @@
       align-items: center;
       gap: 6px;
     }
+    .qty-rate-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .qty-rate-badge {
+      display: inline-block;
+      background: #065f46;
+      color: #fff;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
     .btn {
       width: 100%;
       padding: 11px 16px;
@@ -716,6 +733,22 @@
               <input type="number" id="expAmountInput" step="0.01" min="0" placeholder="0.00">
             </div>
           </div>
+
+          <!-- QUANTITY & RATE FOR CHICKEN / EGG / MILK -->
+          <div id="expQtyRateBox" class="qty-rate-box hidden">
+            <span id="expQtyRateBadge" class="qty-rate-badge">Quantity × Rate Calculation</span>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="expQtyInput" id="expQtyLabel">Quantity</label>
+                <input type="number" id="expQtyInput" step="0.01" min="0" placeholder="0" oninput="calcExpenseQtyRate('exp')">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="expRateInput" id="expRateLabel">Rate (₹)</label>
+                <input type="number" id="expRateInput" step="0.01" min="0" placeholder="0.00" oninput="calcExpenseQtyRate('exp')">
+              </div>
+            </div>
+          </div>
+
           <div class="form-group hidden" id="expOtherItemGroup">
             <label for="expOtherItemInput">Other Item Name (Others തിരഞ്ഞെടുത്തതിനാൽ ഇനത്തിന്റെ പേര് നൽകുക)</label>
             <input type="text" id="expOtherItemInput" placeholder="ഉദാ: Utensils / Cleaning Items">
@@ -732,7 +765,7 @@
               <tr>
                 <th style="width:13%;">Date</th>
                 <th style="width:14%;">Voucher No</th>
-                <th style="text-align:left; padding-left:8px;">Item</th>
+                <th style="text-align:left; padding-left:8px;">Items</th>
                 <th style="text-align:right; padding-right:8px; width:16%;">Amount (₹)</th>
                 <th style="width:18%;">Action</th>
               </tr>
@@ -799,6 +832,22 @@
               <input type="number" id="actAmountInput" step="0.01" min="0" placeholder="0.00">
             </div>
           </div>
+
+          <!-- QUANTITY & RATE FOR CHICKEN / EGG / MILK -->
+          <div id="actQtyRateBox" class="qty-rate-box hidden">
+            <span id="actQtyRateBadge" class="qty-rate-badge">Quantity × Rate Calculation</span>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="actQtyInput" id="actQtyLabel">Quantity</label>
+                <input type="number" id="actQtyInput" step="0.01" min="0" placeholder="0" oninput="calcExpenseQtyRate('act')">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="actRateInput" id="actRateLabel">Rate (₹)</label>
+                <input type="number" id="actRateInput" step="0.01" min="0" placeholder="0.00" oninput="calcExpenseQtyRate('act')">
+              </div>
+            </div>
+          </div>
+
           <div class="form-group hidden" id="actOtherItemGroup">
             <label for="actOtherItemInput">Other Item Name (Others തിരഞ്ഞെടുത്തതിനാൽ ഇനത്തിന്റെ പേര് നൽകുക)</label>
             <input type="text" id="actOtherItemInput" placeholder="ഉദാ: Utensils / Cleaning Items">
@@ -815,7 +864,7 @@
               <tr>
                 <th style="width:13%;">Date</th>
                 <th style="width:14%;">Voucher No</th>
-                <th style="text-align:left; padding-left:8px;">Item</th>
+                <th style="text-align:left; padding-left:8px;">Items</th>
                 <th style="text-align:right; padding-right:8px; width:16%;">Amount (₹)</th>
                 <th style="width:24%;">Action</th>
               </tr>
@@ -835,6 +884,7 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyhJKhqCjiyKXN-8GaUkqbl9vgQ5PZ5Ncd2Tx1sb26vt13ialBPd27SS1Qy7h1ZSShp/exec";
   const STORAGE_KEY = "noonmeal_saved_session_v1";
   const STANDARD_ITEMS = ['Grocery', 'Vegetables', 'Chicken', 'Milk', 'Egg', 'Gas', 'Transportation', 'Loading & Unloading'];
+  const QTY_RATE_ITEMS = ['Chicken', 'Egg', 'Milk'];
 
   let loginMode = 'Guest';
   let currentUser = null;
@@ -1372,6 +1422,93 @@
     } catch (err) { hideLoader(); alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.'); }
   }
 
+  // QUANTITY & RATE HELPERS FOR CHICKEN, EGG, MILK
+  function getQtyRateUnitHint(itemName) {
+    const low = String(itemName || '').trim().toLowerCase();
+    if (low === 'chicken') return 'kg';
+    if (low === 'egg') return 'Nos';
+    if (low === 'milk') return 'Litre';
+    return '';
+  }
+
+  function formatExpenseItemWithQtyRate(itemObj) {
+    const baseItem = String(itemObj.item || '').trim();
+    const q = toNum(itemObj.quantity);
+    const r = toNum(itemObj.rate);
+    const det = String(itemObj.details || '').trim();
+
+    if (q > 0 && r > 0) {
+      const unit = getQtyRateUnitHint(baseItem);
+      const qtyStr = unit ? `${q} ${unit}` : `${q}`;
+      const qrText = `Qty: ${qtyStr}, Rate: ₹${r.toFixed(2)}`;
+      return det ? `${baseItem} (${qrText}) - ${det}` : `${baseItem} (${qrText})`;
+    }
+    return det ? `${baseItem} - ${det}` : baseItem;
+  }
+
+  function formatExpenseItemHtml(itemObj) {
+    const baseItem = String(itemObj.item || '').trim();
+    const q = toNum(itemObj.quantity);
+    const r = toNum(itemObj.rate);
+    const det = String(itemObj.details || '').trim();
+
+    if (q > 0 && r > 0) {
+      const unit = getQtyRateUnitHint(baseItem);
+      const qtyStr = unit ? `${q} ${unit}` : `${q}`;
+      const qrBadge = `<span style="color:#065f46; font-weight:600; font-size:0.82rem;">(Qty: ${qtyStr} × Rate: ₹${r.toFixed(2)})</span>`;
+      return det
+        ? `<strong>${baseItem}</strong> ${qrBadge} — <span style="color:#475569;">${det}</span>`
+        : `<strong>${baseItem}</strong> ${qrBadge}`;
+    }
+    return det
+      ? `<strong>${baseItem}</strong> — <span style="color:#475569;">${det}</span>`
+      : `<strong>${baseItem}</strong>`;
+  }
+
+  function parseQtyRateFromDetails(detailsStr) {
+    const str = String(detailsStr || '');
+    const m = str.match(/Qty:\s*([\d.]+)\s*(?:kg|Nos|Litre)?\s*,\s*Rate:\s*₹?\s*([\d.]+)/i);
+    if (m) {
+      return {
+        qty: parseFloat(m[1]),
+        rate: parseFloat(m[2]),
+        cleanDetails: str.replace(/\(?\s*Qty:\s*[\d.]+\s*(?:kg|Nos|Litre)?\s*,\s*Rate:\s*₹?\s*[\d.]+\s*\)?\s*-?\s*/i, '').trim()
+      };
+    }
+    return null;
+  }
+
+  function updateQtyRateBoxVisibility(prefix, selectedItem) {
+    const qrBox = document.getElementById(prefix + 'QtyRateBox');
+    const amountEl = document.getElementById(prefix + 'AmountInput');
+    const isQtyRateItem = QTY_RATE_ITEMS.includes(selectedItem);
+
+    if (isQtyRateItem) {
+      qrBox.classList.remove('hidden');
+      const unit = getQtyRateUnitHint(selectedItem);
+      setText(prefix + 'QtyRateBadge', `${selectedItem} — Quantity × Rate Calculation`);
+      setText(prefix + 'QtyLabel', unit ? `Quantity (${unit})` : 'Quantity');
+      setText(prefix + 'RateLabel', unit ? `Rate per ${unit} (₹)` : 'Rate (₹)');
+      amountEl.readOnly = true;
+    } else {
+      qrBox.classList.add('hidden');
+      setVal(prefix + 'QtyInput', '');
+      setVal(prefix + 'RateInput', '');
+      amountEl.readOnly = false;
+    }
+  }
+
+  function calcExpenseQtyRate(prefix) {
+    const qty = toNum(document.getElementById(prefix + 'QtyInput').value);
+    const rate = toNum(document.getElementById(prefix + 'RateInput').value);
+    const amountEl = document.getElementById(prefix + 'AmountInput');
+    if (qty > 0 && rate > 0) {
+      amountEl.value = (qty * rate).toFixed(2);
+    } else if (qty === 0 || rate === 0) {
+      amountEl.value = '';
+    }
+  }
+
   // EXPENDITURE & ACTUAL EXPENSE LOGIC
   function onExpenseItemDropdownChange(prefix) {
     const selVal = document.getElementById(prefix + 'ItemSelect').value;
@@ -1382,6 +1519,14 @@
     } else {
       otherGroup.classList.add('hidden');
       setVal(prefix + 'OtherItemInput', '');
+    }
+
+    updateQtyRateBoxVisibility(prefix, selVal);
+    if (QTY_RATE_ITEMS.includes(selVal)) {
+      setVal(prefix + 'QtyInput', '');
+      setVal(prefix + 'RateInput', '');
+      setVal(prefix + 'AmountInput', '');
+      document.getElementById(prefix + 'QtyInput').focus();
     }
   }
 
@@ -1395,12 +1540,35 @@
     renderExpenseTable(expenseType);
   }
 
+  function normalizeExpenseRecord(item) {
+    let qty = toNum(item.quantity);
+    let rate = toNum(item.rate);
+    let details = String(item.details || '').trim();
+    if ((qty === 0 || rate === 0) && details) {
+      const parsed = parseQtyRateFromDetails(details);
+      if (parsed) {
+        qty = parsed.qty;
+        rate = parsed.rate;
+        details = parsed.cleanDetails;
+      }
+    }
+    return {
+      ...item,
+      quantity: qty,
+      rate: rate,
+      details: details
+    };
+  }
+
   function getSortedMonthExpenseEntries(expenseType, selectedMonth) {
     const list = expenseType === 'actual'
       ? ((appData && appData.actualExpenses) || [])
       : ((appData && appData.expenditures) || []);
 
-    const filtered = list.filter(item => String(item.date || '').startsWith(selectedMonth));
+    const filtered = list
+      .filter(item => String(item.date || '').startsWith(selectedMonth))
+      .map(normalizeExpenseRecord);
+
     filtered.sort((a, b) => {
       const dCmp = String(a.date).localeCompare(String(b.date));
       if (dCmp !== 0) return dCmp;
@@ -1429,9 +1597,7 @@
       entries.forEach(item => {
         const amt = toNum(item.amount);
         total += amt;
-        const itemDisplay = item.details
-          ? `<strong>${item.item}</strong> — <span style="color:#475569;">${item.details}</span>`
-          : `<strong>${item.item}</strong>`;
+        const itemDisplay = formatExpenseItemHtml(item);
         rowsHtml += `
           <tr>
             <td>${formatDateDDMMYYYY(item.date)}</td>
@@ -1458,7 +1624,7 @@
             <tr>
               <th style="background:${headerColor}; width:16%;">Date</th>
               <th style="background:${headerColor}; width:18%;">Voucher No</th>
-              <th style="background:${headerColor}; text-align:left; padding-left:8px;">Item & Details</th>
+              <th style="background:${headerColor}; text-align:left; padding-left:8px;">Items</th>
               <th style="background:${headerColor}; text-align:right; padding-right:8px; width:20%;">Amount (₹)</th>
             </tr>
           </thead>
@@ -1506,20 +1672,19 @@
       grp.items.forEach(item => {
         const amt = toNum(item.amount);
         groupTotal += amt;
-        const detailsText = item.details ? item.details : '-';
+        const itemDisplay = formatExpenseItemHtml(item);
         rowsHtml += `
           <tr>
             <td>${formatDateDDMMYYYY(item.date)}</td>
             <td>${item.voucherNo || '-'}</td>
-            <td style="text-align:left; padding-left:8px;"><strong>${item.item}</strong></td>
-            <td style="text-align:left; padding-left:8px; color:#475569;">${detailsText}</td>
+            <td style="text-align:left; padding-left:8px;">${itemDisplay}</td>
             <td class="amount-cell" style="padding-right:8px;">${formatCurrency(amt)}</td>
           </tr>`;
       });
 
       rowsHtml += `
         <tr style="background:${theme.bg}; font-weight:700; font-size:0.94rem;">
-          <td colspan="4" style="text-align:right; padding-right:10px;">Grand Total (${grp.itemName})</td>
+          <td colspan="3" style="text-align:right; padding-right:10px;">Grand Total (${grp.itemName})</td>
           <td class="amount-cell" style="padding-right:8px; color:${theme.header};">${formatCurrency(groupTotal)}</td>
         </tr>`;
 
@@ -1533,11 +1698,10 @@
           <table>
             <thead>
               <tr>
-                <th style="background:${theme.header}; width:14%;">Date</th>
-                <th style="background:${theme.header}; width:15%;">Voucher No</th>
-                <th style="background:${theme.header}; text-align:left; padding-left:8px; width:22%;">Item</th>
-                <th style="background:${theme.header}; text-align:left; padding-left:8px;">Details</th>
-                <th style="background:${theme.header}; text-align:right; padding-right:8px; width:18%;">Amount (₹)</th>
+                <th style="background:${theme.header}; width:16%;">Date</th>
+                <th style="background:${theme.header}; width:18%;">Voucher No</th>
+                <th style="background:${theme.header}; text-align:left; padding-left:8px;">Items</th>
+                <th style="background:${theme.header}; text-align:right; padding-right:8px; width:20%;">Amount (₹)</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -1565,8 +1729,7 @@
       return [
         formatDateDDMMYYYY(item.date),
         item.voucherNo || '-',
-        item.item,
-        item.details || '-',
+        formatExpenseItemWithQtyRate(item),
         Number(amt.toFixed(2))
       ];
     });
@@ -1574,16 +1737,16 @@
     const wsData = [
       [`${displayItemName.toUpperCase()} - ACTUAL EXPENSE STATEMENT (${selectedMonth})`],
       [],
-      ['Date', 'Voucher No', 'Item', 'Details', 'Amount (Rs.)'],
+      ['Date', 'Voucher No', 'Items', 'Amount (Rs.)'],
       ...rows,
       [],
-      ['', '', '', `Grand Total (${displayItemName})`, Number(grandTotal.toFixed(2))]
+      ['', '', `Grand Total (${displayItemName})`, Number(grandTotal.toFixed(2))]
     ];
 
     const safeFileName = displayItemName.replace(/[^a-zA-Z0-9_-]/g, '_');
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 36 }, { wch: 16 }];
+    ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
     XLSX.utils.book_append_sheet(wb, ws, safeFileName.slice(0, 31) || 'Item_Statement');
     XLSX.writeFile(wb, `Actual_${safeFileName}_${selectedMonth}.xlsx`);
   }
@@ -1630,14 +1793,13 @@
     const rows = catEntries.map(item => {
       const amt = toNum(item.amount);
       grandTotal += amt;
-      const fullItem = item.details ? `${item.item} - ${item.details}` : item.item;
-      return [formatDateDDMMYYYY(item.date), item.voucherNo || '-', fullItem, Number(amt.toFixed(2))];
+      return [formatDateDDMMYYYY(item.date), item.voucherNo || '-', formatExpenseItemWithQtyRate(item), Number(amt.toFixed(2))];
     });
 
     const wsData = [
       [catTitles[category]],
       [],
-      ['Date', 'Voucher No', 'Item', 'Amount (Rs.)'],
+      ['Date', 'Voucher No', 'Items', 'Amount (Rs.)'],
       ...rows,
       [],
       ['', '', 'Grand Total', Number(grandTotal.toFixed(2))]
@@ -1645,7 +1807,7 @@
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 45 }, { wch: 16 }];
+    ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
     XLSX.utils.book_append_sheet(wb, ws, catLabels[category].slice(0, 31));
     XLSX.writeFile(wb, `${expenseType}_${catLabels[category]}_${selectedMonth}.xlsx`);
   }
@@ -1666,9 +1828,7 @@
       entries.forEach((item, idx) => {
         const amt = toNum(item.amount);
         totalSpent += amt;
-        const itemDisplay = item.details
-          ? `<strong>${item.item}</strong> — <span style="color:#475569;">${item.details}</span>`
-          : `<strong>${item.item}</strong>`;
+        const itemDisplay = formatExpenseItemHtml(item);
 
         const transferBtnHtml = expenseType === 'actual'
           ? `<button type="button" class="btn-icon transfer" title="Save to Expenditure" onclick="copyActualToExpenditure(${item.rowIndex})">📤 Save to Expenditure</button>`
@@ -1707,10 +1867,19 @@
 
   async function copyActualToExpenditure(rowIndex) {
     const list = (appData && appData.actualExpenses) || [];
-    const target = list.find(x => Number(x.rowIndex) === Number(rowIndex));
-    if (!target) return;
+    const rawTarget = list.find(x => Number(x.rowIndex) === Number(rowIndex));
+    if (!rawTarget) return;
+    const target = normalizeExpenseRecord(rawTarget);
 
     if (!confirm(`${formatDateDDMMYYYY(target.date)} തീയതിയിലെ "${target.item}" (${formatCurrency(target.amount)}) Expenditure പേജിലേക്ക് സേവ് ചെയ്യണോ?`)) return;
+
+    let combinedDetails = target.details || '';
+    if (target.quantity > 0 && target.rate > 0) {
+      const unit = getQtyRateUnitHint(target.item);
+      const qtyStr = unit ? `${target.quantity} ${unit}` : `${target.quantity}`;
+      const qrTag = `Qty: ${qtyStr}, Rate: ₹${target.rate.toFixed(2)}`;
+      combinedDetails = combinedDetails ? `${qrTag} - ${combinedDetails}` : qrTag;
+    }
 
     showLoader('Expenditure-ലേക്ക് സേവ് ചെയ്യുന്നു...');
     try {
@@ -1720,7 +1889,9 @@
         date: target.date,
         voucherNo: target.voucherNo || '',
         item: target.item,
-        details: target.details || '',
+        quantity: target.quantity || '',
+        rate: target.rate || '',
+        details: combinedDetails,
         amount: toNum(target.amount),
         userName: currentUser.name
       });
@@ -1736,8 +1907,9 @@
   function editExpenseEntry(expenseType, rowIndex) {
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
     const list = expenseType === 'actual' ? (appData.actualExpenses || []) : (appData.expenditures || []);
-    const target = list.find(x => Number(x.rowIndex) === Number(rowIndex));
-    if (!target) return;
+    const rawTarget = list.find(x => Number(x.rowIndex) === Number(rowIndex));
+    if (!rawTarget) return;
+    const target = normalizeExpenseRecord(rawTarget);
 
     setVal(prefix + 'EditRowIndex', target.rowIndex);
     setVal(prefix + 'DateInput', target.date);
@@ -1757,6 +1929,15 @@
       setVal(prefix + 'OtherItemInput', target.item);
     }
 
+    updateQtyRateBoxVisibility(prefix, target.item);
+    if (QTY_RATE_ITEMS.includes(target.item)) {
+      setVal(prefix + 'QtyInput', target.quantity > 0 ? target.quantity : '');
+      setVal(prefix + 'RateInput', target.rate > 0 ? target.rate : '');
+      if (target.quantity > 0 && target.rate > 0) {
+        setVal(prefix + 'AmountInput', (target.quantity * target.rate).toFixed(2));
+      }
+    }
+
     setText(prefix + 'FormHeading', expenseType === 'actual' ? 'Actual Expense തിരുത്തുക (Edit)' : 'Expenditure തിരുത്തുക (Edit)');
     setText(prefix + 'SubmitBtn', 'Update Entry');
     document.getElementById(prefix + 'CancelEditBtn').classList.remove('hidden');
@@ -1772,6 +1953,7 @@
     setVal(prefix + 'OtherItemInput', '');
     setVal(prefix + 'DetailsInput', '');
     setVal(prefix + 'AmountInput', '');
+    updateQtyRateBoxVisibility(prefix, 'Grocery');
     setText(prefix + 'FormHeading', isAct ? 'പുതിയ Actual Expense രേഖപ്പെടുത്തുക' : 'പുതിയ ചെലവ് രേഖപ്പെടുത്തുക (Add Expenditure)');
     setText(prefix + 'SubmitBtn', isAct ? 'Save Actual Expense' : 'Save Expenditure');
     document.getElementById(prefix + 'CancelEditBtn').classList.add('hidden');
@@ -1785,7 +1967,9 @@
     const selectedItem = document.getElementById(prefix + 'ItemSelect').value;
     const otherItemText = document.getElementById(prefix + 'OtherItemInput').value.trim();
     const details = document.getElementById(prefix + 'DetailsInput').value.trim();
-    const amount = toNum(document.getElementById(prefix + 'AmountInput').value);
+    const qtyVal = toNum(document.getElementById(prefix + 'QtyInput').value);
+    const rateVal = toNum(document.getElementById(prefix + 'RateInput').value);
+    let amount = toNum(document.getElementById(prefix + 'AmountInput').value);
 
     if (!dateVal) { alert('ദയവായി തീയതി (Date) തിരഞ്ഞെടുക്കുക.'); return; }
     let finalItemName = selectedItem;
@@ -1793,6 +1977,21 @@
       if (!otherItemText) { alert('Others തിരഞ്ഞെടുത്തതിനാൽ ഇനത്തിന്റെ പേര് ടൈപ്പ് ചെയ്ത് നൽകുക.'); return; }
       finalItemName = otherItemText;
     }
+
+    let combinedDetails = details;
+    if (QTY_RATE_ITEMS.includes(selectedItem)) {
+      if (qtyVal <= 0 || rateVal <= 0) {
+        alert(`${selectedItem}-ന് Quantity, Rate എന്നിവ കൃത്യമായി നൽകുക.`);
+        return;
+      }
+      amount = Number((qtyVal * rateVal).toFixed(2));
+      setVal(prefix + 'AmountInput', amount.toFixed(2));
+      const unit = getQtyRateUnitHint(selectedItem);
+      const qtyStr = unit ? `${qtyVal} ${unit}` : `${qtyVal}`;
+      const qrTag = `Qty: ${qtyStr}, Rate: ₹${rateVal.toFixed(2)}`;
+      combinedDetails = details ? `${qrTag} - ${details}` : qrTag;
+    }
+
     if (amount <= 0) { alert('ദയവായി ശരിയായ തുക നൽകുക.'); return; }
 
     showLoader(editRowIndex ? 'അപ്ഡേറ്റ് ചെയ്യുന്നു...' : 'സേവ് ചെയ്യുന്നു...');
@@ -1803,7 +2002,9 @@
         date: dateVal,
         voucherNo,
         item: finalItemName,
-        details,
+        quantity: QTY_RATE_ITEMS.includes(selectedItem) ? qtyVal : '',
+        rate: QTY_RATE_ITEMS.includes(selectedItem) ? rateVal : '',
+        details: combinedDetails,
         amount,
         userName: currentUser.name
       });
@@ -1864,11 +2065,10 @@
     const tableRows = entries.map(item => {
       const amt = toNum(item.amount);
       totalAmt += amt;
-      const fullItem = item.details ? `${item.item} - ${item.details}` : item.item;
       return [
         formatDateDDMMYYYY(item.date),
         item.voucherNo || '-',
-        fullItem,
+        formatExpenseItemWithQtyRate(item),
         amt.toFixed(2)
       ];
     });
@@ -1879,7 +2079,7 @@
       const wsData = [
         [titleText],
         [],
-        ['Date', 'Voucher No', 'Item', 'Amount (Rs.)'],
+        ['Date', 'Voucher No', 'Items', 'Amount (Rs.)'],
         ...tableRows.map(r => [r[0], r[1], r[2], Number(r[3])]),
         [],
         ['', '', 'Total Amount', Number(totalAmt.toFixed(2))],
@@ -1888,7 +2088,7 @@
       ];
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(wsData);
-      ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 45 }, { wch: 16 }];
+      ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Statement');
       XLSX.writeFile(wb, `${expenseType}_${selectedMonth}.xlsx`);
     } else {
@@ -1901,7 +2101,7 @@
 
       doc.autoTable({
         startY: 28,
-        head: [['Date', 'Voucher No', 'Item', 'Amount (Rs.)']],
+        head: [['Date', 'Voucher No', 'Items', 'Amount (Rs.)']],
         body: [
           ...tableRows,
           ['', '', 'Total Amount', totalAmt.toFixed(2)]
@@ -1959,11 +2159,11 @@
     rows.push(['ALLOWED_RATES', toNum(r.std5Rate), toNum(r.std6to8Rate), toNum(r.milkRate), toNum(r.eggRate), '', '', '', '', '', '']);
 
     (appData.expenditures || []).forEach(e => {
-      rows.push(['EXPENDITURE', e.date || '', e.voucherNo || '', e.item || '', e.details || '', toNum(e.amount), toNum(e.sortOrder), '', '', '', '']);
+      rows.push(['EXPENDITURE', e.date || '', e.voucherNo || '', e.item || '', e.details || '', toNum(e.amount), toNum(e.sortOrder), toNum(e.quantity), toNum(e.rate), '', '']);
     });
 
     (appData.actualExpenses || []).forEach(a => {
-      rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), '', '', '', '']);
+      rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), toNum(a.quantity), toNum(a.rate), '', '']);
     });
 
     const csvContent = '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
@@ -2101,7 +2301,9 @@
               item: cols[3] || '',
               details: cols[4] || '',
               amount: toNum(cols[5]),
-              sortOrder: toNum(cols[6])
+              sortOrder: toNum(cols[6]),
+              quantity: toNum(cols[7]),
+              rate: toNum(cols[8])
             });
           } else if (sec === 'ACTUAL_EXPENSE') {
             parsedBackup.actualExpenses.push({
@@ -2110,7 +2312,9 @@
               item: cols[3] || '',
               details: cols[4] || '',
               amount: toNum(cols[5]),
-              sortOrder: toNum(cols[6])
+              sortOrder: toNum(cols[6]),
+              quantity: toNum(cols[7]),
+              rate: toNum(cols[8])
             });
           }
         });
@@ -2325,7 +2529,6 @@
     const boysOver = bEl.value !== '' && curB > maxB;
     const girlsOver = gEl.value !== '' && curG > maxG;
 
-    // Do NOT auto-cap typed values; keep typed number as-is, show "Check your Attendance" & block Save
     if (!isAdminUser() && (boysOver || girlsOver)) {
       showAttendanceLimitError(boysOver, girlsOver);
       return;
@@ -2402,20 +2605,60 @@
     } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
   }
 
-  function renderFinalStrengthTableHtml(title, clsInfo, rec, hideZeroMilkEgg = false) {
-    const nmB = toNum(rec.nmBoys), nmG = toNum(rec.nmGirls), nmT = rec.nmTotal !== '' ? toNum(rec.nmTotal) : nmB + nmG;
-    const mB = toNum(rec.milkBoys), mG = toNum(rec.milkGirls), mT = rec.milkTotal !== '' ? toNum(rec.milkTotal) : mB + mG;
-    const eB = toNum(rec.eggBoys), eG = toNum(rec.eggGirls), eT = rec.eggTotal !== '' ? toNum(rec.eggTotal) : eB + eG;
+  function renderFinalStrengthTableHtml(title, clsInfo, rec, hideZeroMilkEgg = false, savedPresentRec = null, showSavedPresentRow = false) {
+    const hasFinal = !!rec;
+    const nmB = hasFinal ? toNum(rec.nmBoys) : 0;
+    const nmG = hasFinal ? toNum(rec.nmGirls) : 0;
+    const nmT = hasFinal ? (rec.nmTotal !== '' ? toNum(rec.nmTotal) : nmB + nmG) : 0;
 
-    const showMilkRow = !(hideZeroMilkEgg && mT === 0);
-    const showEggRow = !(hideZeroMilkEgg && eT === 0);
+    const mB = hasFinal ? toNum(rec.milkBoys) : 0;
+    const mG = hasFinal ? toNum(rec.milkGirls) : 0;
+    const mT = hasFinal ? (rec.milkTotal !== '' ? toNum(rec.milkTotal) : mB + mG) : 0;
+
+    const eB = hasFinal ? toNum(rec.eggBoys) : 0;
+    const eG = hasFinal ? toNum(rec.eggGirls) : 0;
+    const eT = hasFinal ? (rec.eggTotal !== '' ? toNum(rec.eggTotal) : eB + eG) : 0;
+
+    const showMilkRow = hasFinal && !(hideZeroMilkEgg && mT === 0);
+    const showEggRow = hasFinal && !(hideZeroMilkEgg && eT === 0);
+
+    let savedPresentHtml = '';
+    if (showSavedPresentRow) {
+      if (savedPresentRec) {
+        const spB = toNum(savedPresentRec.boys);
+        const spG = toNum(savedPresentRec.girls);
+        const spT = savedPresentRec.total !== '' && savedPresentRec.total !== undefined ? toNum(savedPresentRec.total) : (spB + spG);
+        savedPresentHtml = `
+          <tr style="background:#eff6ff;">
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1d4ed8;">Saved Present</td>
+            <td>-</td>
+            <td>${spB}</td>
+            <td>${spG}</td>
+            <td style="font-weight:700; color:#1d4ed8;">${spT}</td>
+          </tr>`;
+      } else {
+        savedPresentHtml = `
+          <tr style="background:#eff6ff;">
+            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1d4ed8;">Saved Present</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td style="font-weight:700; color:#64748b;">-</td>
+          </tr>`;
+      }
+    }
+
+    const noonmealRowHtml = hasFinal
+      ? `<tr style="background:#e8f5e9;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Noonmeal Attendance</td><td>-</td><td>${nmB}</td><td>${nmG}</td><td style="font-weight:700; color:#e65100;">${nmT}</td></tr>`
+      : `<tr style="background:#f8fafc;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Noonmeal Attendance</td><td colspan="4" style="color:#64748b; font-size:0.8rem;">അഡ്മിൻ അപ്ഡേറ്റ് ചെയ്തിട്ടില്ല</td></tr>`;
 
     return `
       <table>
         <thead><tr><th style="text-align:left; padding-left:8px;">${title}</th><th>Number</th><th>Boys</th><th>Girls</th><th>Total</th></tr></thead>
         <tbody>
           ${clsInfo ? `<tr><td style="text-align:left; padding-left:8px;">Class Noonmeal Strength</td><td>-</td><td>${clsInfo.boys}</td><td>${clsInfo.girls}</td><td><strong>${clsInfo.total}</strong></td></tr>` : ''}
-          <tr style="background:#e8f5e9;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Noonmeal Attendance</td><td>-</td><td>${nmB}</td><td>${nmG}</td><td style="font-weight:700; color:#e65100;">${nmT}</td></tr>
+          ${savedPresentHtml}
+          ${noonmealRowHtml}
           ${showMilkRow ? `<tr><td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td><td>${rec.milkNumber || '-'}</td><td>${mB}</td><td>${mG}</td><td style="font-weight:700; color:#0277bd;">${mT}</td></tr>` : ''}
           ${showEggRow ? `<tr style="background:#fff8e1;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Egg Attendance</td><td>${rec.eggNumber || '-'}</td><td>${eB}</td><td>${eG}</td><td style="font-weight:700; color:#1b5e20;">${eT}</td></tr>` : ''}
         </tbody>
@@ -2434,9 +2677,17 @@
       const teacherDiv = getTeacherDefaultDivision(sortedCS);
       const targetDivs = teacherDiv ? [teacherDiv] : sortedCS.map(c => c.division);
       setHtml('finalDetailsContainer', targetDivs.map(div => {
-        const rec = dateFinalMap[div] || dateFinalMap['ALL'];
-        return rec ? renderFinalStrengthTableHtml(`Class ${div} (${selectedDate})`, classStrength.find(c => c.division === div), rec, true)
-                   : `<div class="section-box" style="text-align:center;"><strong>Class ${div}</strong> — അഡ്മിൻ അപ്ഡേറ്റ് ചെയ്ത ശേഷമേ ഇവിടെ വിവരങ്ങൾ ലഭ്യമാകുകയുള്ളൂ..</div>`;
+        const rec = dateFinalMap[div] || dateFinalMap['ALL'] || null;
+        const savedDaily = dateDivMap[div] || null;
+        const clsObj = classStrength.find(c => c.division === div) || null;
+        return renderFinalStrengthTableHtml(
+          `Class ${div} (${selectedDate})`,
+          clsObj,
+          rec,
+          true,
+          savedDaily,
+          true
+        );
       }).join(''));
       return;
     }
@@ -2528,6 +2779,7 @@
     if (target) target.classList.remove('hidden');
     document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
     if (btn) btn.classList.add('active');
+    if (viewId === 'finalAttendanceView') renderFinalAttendanceDetails();
     if (viewId === 'monthlyAttendanceView') renderMonthlyAttendance();
     if (viewId === 'expenditureView') renderExpenseTable('expenditure');
     if (viewId === 'actualExpenseView') renderExpenseTable('actual');
