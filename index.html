@@ -74,7 +74,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    /* Individual Pending Division Pill: Red Background & White Text ONLY on each division pill */
     .pending-badge-red {
       display: inline-block;
       background: #dc2626;
@@ -123,6 +122,25 @@
       box-shadow: 0 0 0 2px rgba(0, 107, 94, 0.15);
     }
     input[readonly] { background: #f8fafc; font-weight: 700; color: var(--primary-dark); }
+    .input-error-border {
+      border: 2px solid #dc2626 !important;
+      background: #fef2f2 !important;
+      color: #b91c1c !important;
+      font-weight: 700;
+    }
+    .attendance-error-box {
+      background: #fee2e2;
+      border: 1.5px solid #dc2626;
+      color: #b91c1c;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .btn {
       width: 100%;
       padding: 11px 16px;
@@ -258,6 +276,7 @@
 <div id="loginSection" class="container" style="max-width:440px; margin-top:40px;">
   <div class="card">
     <div class="card-title" style="justify-content:center; font-size:1.15rem;">🍛 Noonmeal Management System</div>
+     <div class="card-title" style="justify-content:center; font-size:0.91rem;"> 18027 - GHSS PANDIKKAD</div>
     <div class="login-tabs">
       <button type="button" id="tabGuest" class="login-tab active" onclick="setLoginMode('Guest')">Teacher Login</button>
       <button type="button" id="tabAdmin" class="login-tab" onclick="setLoginMode('Admin')">Admin Login</button>
@@ -279,7 +298,7 @@
 <div id="appSection" class="hidden">
   <header>
     <div>
-      <h1>🍛 Noonmeal Portal</h1>
+      <h1>🍛 Noonmeal Portal - 18027 GHSS Pandikkad</h1>
       <div class="user-meta"><span id="userNameDisplay"></span> (<span id="userRoleDisplay"></span>)</div>
     </div>
     <button type="button" class="btn btn-sm btn-danger" onclick="logout()">Logout</button>
@@ -298,7 +317,6 @@
 
     <!-- VIEW 1: DAILY ENTRY -->
     <div id="entryView">
-      <!-- TOP PENDING CARD (Normal white card; ONLY each division pill has Red Background & White Text) -->
       <div class="card">
         <div class="card-title">⚠️ എൻട്രി ബാക്കിയുള്ള ഡിവിഷനുകൾ (Pending)</div>
         <div id="pendingList"></div>
@@ -332,7 +350,10 @@
             <input type="number" id="totalEntryDisplay" readonly value="0">
           </div>
         </div>
-        <div id="limitAlertText" style="color:var(--danger); font-size:0.82rem; font-weight:600; margin-bottom:8px;"></div>
+        <div id="limitAlertBox" class="attendance-error-box hidden">
+          <span>⚠️</span>
+          <span id="limitAlertText">Check your Attendance</span>
+        </div>
         <button type="button" id="submitAttendanceBtn" class="btn" onclick="submitAttendance()">ഹാജർ സേവ് ചെയ്യുക</button>
       </div>
 
@@ -720,7 +741,6 @@
           </table>
         </div>
 
-        <!-- 3 SEPARATE CATEGORY TABLES FOR EXPENDITURE -->
         <div id="expCategoryBreakdownContainer" style="margin-top:24px;"></div>
       </div>
     </div>
@@ -804,7 +824,6 @@
           </table>
         </div>
 
-        <!-- ITEM-WISE SEPARATE TABLES WITH HEADINGS & GRAND TOTAL FOR ACTUAL EXPENSE -->
         <div id="actCategoryBreakdownContainer" style="margin-top:24px;"></div>
       </div>
     </div>
@@ -844,7 +863,6 @@
   }
   function clearUserSession() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
 
-  // Check if Edit Lock is currently active (automatically expires at 1:00 AM the next day)
   function isTeacherEditCurrentlyLocked() {
     if (!appData || !appData.isEditDisabled) return false;
     if (appData.disabledUntilTimestamp) {
@@ -988,7 +1006,6 @@
     if (!confirm(confirmMsg)) return;
     showLoader('അപ്ഡേറ്റ് ചെയ്യുന്നു...');
     try {
-      // Calculate next day 1:00 AM IST timestamp to pass along
       const now = new Date();
       const next1AM = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 1, 0, 0, 0);
       const res = await callApi('setEditLock', {
@@ -1159,7 +1176,6 @@
     setVal('entryDateDisplay', appData.displayDate || activeDate);
     setText('todayBadge', activeDate);
 
-    // Individual Pending Division pills: ONLY each division badge gets Red background & White text
     setHtml('pendingList', pendingDivs.length === 0
       ? '<span class="badge badge-done">✅ എല്ലാ ഡിവിഷനുകളും എൻട്രി പൂർത്തിയാക്കി!</span>'
       : pendingDivs.map(d => `<span class="pending-badge-red">${d}</span>`).join(''));
@@ -1175,7 +1191,6 @@
       select.appendChild(opt);
     });
 
-    // Default Division selection for Teachers on login while keeping all divisions listed
     if (!isAdminUser() && !hasInitialDivisionSelected) {
       const defaultTeacherDiv = getTeacherDefaultDivision(sortedCS);
       if (defaultTeacherDiv) {
@@ -2224,21 +2239,48 @@
     } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
   }
 
+  function clearAttendanceLimitError() {
+    const alertBox = document.getElementById('limitAlertBox');
+    const bEl = document.getElementById('boysInput');
+    const gEl = document.getElementById('girlsInput');
+    if (alertBox) alertBox.classList.add('hidden');
+    if (bEl) bEl.classList.remove('input-error-border');
+    if (gEl) gEl.classList.remove('input-error-border');
+  }
+
+  function showAttendanceLimitError(boysExceeded, girlsExceeded) {
+    const alertBox = document.getElementById('limitAlertBox');
+    const bEl = document.getElementById('boysInput');
+    const gEl = document.getElementById('girlsInput');
+    const submitBtn = document.getElementById('submitAttendanceBtn');
+    setText('limitAlertText', 'Check your Attendance');
+    if (alertBox) alertBox.classList.remove('hidden');
+    if (bEl) bEl.classList.toggle('input-error-border', !!boysExceeded);
+    if (gEl) gEl.classList.toggle('input-error-border', !!girlsExceeded);
+    if (submitBtn) submitBtn.disabled = true;
+  }
+
   function onDivisionChange(fromEditBtn = false) {
     const div = document.getElementById('divisionSelect').value;
     const strengthObj = ((appData && appData.classStrength) || []).find(c => c.division === div);
     const submittedMap = (appData && appData.submittedMap) || {};
     const boysInput = document.getElementById('boysInput'), girlsInput = document.getElementById('girlsInput');
     const submitBtn = document.getElementById('submitAttendanceBtn');
-    setText('limitAlertText', '');
+
+    clearAttendanceLimitError();
     if (!fromEditBtn) isEditingExistingEntry = false;
 
     if (strengthObj) {
       setText('divMaxInfo', `Noonmeal Strength (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}`);
       setText('maxBoysHint', `(Max: ${strengthObj.boys})`);
       setText('maxGirlsHint', `(Max: ${strengthObj.girls})`);
-      boysInput.setAttribute('max', strengthObj.boys);
-      girlsInput.setAttribute('max', strengthObj.girls);
+      if (isAdminUser()) {
+        boysInput.setAttribute('max', strengthObj.boys);
+        girlsInput.setAttribute('max', strengthObj.girls);
+      } else {
+        boysInput.removeAttribute('max');
+        girlsInput.removeAttribute('max');
+      }
     }
 
     const existing = submittedMap[div];
@@ -2253,21 +2295,44 @@
       boysInput.value = ''; girlsInput.value = ''; boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Save Attendance';
     }
     calcEntryTotal();
+    if (existing) enforceStrengthLimit('both');
   }
 
   function enforceStrengthLimit(field) {
     const div = document.getElementById('divisionSelect').value;
     const strengthObj = ((appData && appData.classStrength) || []).find(c => c.division === div);
     const bEl = document.getElementById('boysInput'), gEl = document.getElementById('girlsInput');
+    const submitBtn = document.getElementById('submitAttendanceBtn');
+    const existing = ((appData && appData.submittedMap) || {})[div];
+    const isLocked = !isAdminUser() && existing && isTeacherEditCurrentlyLocked();
+
     if (bEl.value !== '' && Number(bEl.value) < 0) bEl.value = 0;
     if (gEl.value !== '' && Number(gEl.value) < 0) gEl.value = 0;
-    let msg = '';
-    if (strengthObj) {
-      if (field === 'boys' && Number(bEl.value) > toNum(strengthObj.boys)) { bEl.value = strengthObj.boys; msg = `Max Boys: ${strengthObj.boys}`; }
-      if (field === 'girls' && Number(gEl.value) > toNum(strengthObj.girls)) { gEl.value = strengthObj.girls; msg = `Max Girls: ${strengthObj.girls}`; }
-    }
-    setText('limitAlertText', msg);
+
     calcEntryTotal();
+
+    if (!strengthObj) {
+      clearAttendanceLimitError();
+      if (!isLocked) submitBtn.disabled = false;
+      return;
+    }
+
+    const maxB = toNum(strengthObj.boys);
+    const maxG = toNum(strengthObj.girls);
+    const curB = toNum(bEl.value);
+    const curG = toNum(gEl.value);
+
+    const boysOver = bEl.value !== '' && curB > maxB;
+    const girlsOver = gEl.value !== '' && curG > maxG;
+
+    // Do NOT auto-cap typed values; keep typed number as-is, show "Check your Attendance" & block Save
+    if (!isAdminUser() && (boysOver || girlsOver)) {
+      showAttendanceLimitError(boysOver, girlsOver);
+      return;
+    }
+
+    clearAttendanceLimitError();
+    if (!isLocked) submitBtn.disabled = false;
   }
 
   function calcEntryTotal() {
@@ -2282,12 +2347,38 @@
 
   async function submitAttendance() {
     const div = document.getElementById('divisionSelect').value;
-    const bStr = document.getElementById('boysInput').value, gStr = document.getElementById('girlsInput').value;
-    if (bStr === '' || gStr === '') { alert('ശരിയായ എണ്ണം നൽകുക.'); return; }
+    const bStr = document.getElementById('boysInput').value;
+    const gStr = document.getElementById('girlsInput').value;
+
+    if (bStr === '' || gStr === '') {
+      alert('ശരിയായ എണ്ണം നൽകുക.');
+      return;
+    }
+
+    const boysVal = Number(bStr);
+    const girlsVal = Number(gStr);
+
+    if (boysVal < 0 || girlsVal < 0 || isNaN(boysVal) || isNaN(girlsVal)) {
+      alert('Check your Attendance');
+      return;
+    }
+
+    const strengthObj = ((appData && appData.classStrength) || []).find(c => c.division === div);
+    if (!isAdminUser() && strengthObj) {
+      const maxB = toNum(strengthObj.boys);
+      const maxG = toNum(strengthObj.girls);
+      const maxT = toNum(strengthObj.total) || (maxB + maxG);
+      if (boysVal > maxB || girlsVal > maxG || (boysVal + girlsVal) > maxT) {
+        showAttendanceLimitError(boysVal > maxB, girlsVal > maxG);
+        alert('Check your Attendance');
+        return;
+      }
+    }
+
     showLoader('സേവ് ചെയ്യുന്നു...');
     try {
       const res = await callApi('saveAttendance', {
-        date: appData.activeDate, division: div, boys: Number(bStr), girls: Number(gStr),
+        date: appData.activeDate, division: div, boys: boysVal, girls: girlsVal,
         userName: currentUser.name, mobile: currentUser.mobile, isAdmin: isAdminUser()
       });
       alert(res.message);
@@ -2324,9 +2415,9 @@
         <thead><tr><th style="text-align:left; padding-left:8px;">${title}</th><th>Number</th><th>Boys</th><th>Girls</th><th>Total</th></tr></thead>
         <tbody>
           ${clsInfo ? `<tr><td style="text-align:left; padding-left:8px;">Class Noonmeal Strength</td><td>-</td><td>${clsInfo.boys}</td><td>${clsInfo.girls}</td><td><strong>${clsInfo.total}</strong></td></tr>` : ''}
-          <tr style="background:#e8f5e9;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Noonmeal Attendance</td><td>-</td><td>${nmB}</td><td>${nmG}</td><td style="font-weight:700; color:#1b5e20;">${nmT}</td></tr>
+          <tr style="background:#e8f5e9;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Noonmeal Attendance</td><td>-</td><td>${nmB}</td><td>${nmG}</td><td style="font-weight:700; color:#e65100;">${nmT}</td></tr>
           ${showMilkRow ? `<tr><td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td><td>${rec.milkNumber || '-'}</td><td>${mB}</td><td>${mG}</td><td style="font-weight:700; color:#0277bd;">${mT}</td></tr>` : ''}
-          ${showEggRow ? `<tr style="background:#fff8e1;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Egg Attendance</td><td>${rec.eggNumber || '-'}</td><td>${eB}</td><td>${eG}</td><td style="font-weight:700; color:#e65100;">${eT}</td></tr>` : ''}
+          ${showEggRow ? `<tr style="background:#fff8e1;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Egg Attendance</td><td>${rec.eggNumber || '-'}</td><td>${eB}</td><td>${eG}</td><td style="font-weight:700; color:#1b5e20;">${eT}</td></tr>` : ''}
         </tbody>
       </table>`;
   }
@@ -2345,7 +2436,7 @@
       setHtml('finalDetailsContainer', targetDivs.map(div => {
         const rec = dateFinalMap[div] || dateFinalMap['ALL'];
         return rec ? renderFinalStrengthTableHtml(`Class ${div} (${selectedDate})`, classStrength.find(c => c.division === div), rec, true)
-                   : `<div class="section-box" style="text-align:center;"><strong>Class ${div}</strong> — Attendance അഡ്മിൻ  അപ്ഡേറ്റ് ചെയ്ത ശേഷമേ ഇവിടെ വിവരങ്ങൾ ലഭ്യമാകുകയുള്ളൂ..</div>`;
+                   : `<div class="section-box" style="text-align:center;"><strong>Class ${div}</strong> — അഡ്മിൻ അപ്ഡേറ്റ് ചെയ്ത ശേഷമേ ഇവിടെ വിവരങ്ങൾ ലഭ്യമാകുകയുള്ളൂ..</div>`;
       }).join(''));
       return;
     }
