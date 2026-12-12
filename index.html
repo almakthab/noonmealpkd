@@ -74,30 +74,17 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    /* Pending Card Red Alert Styling */
-    .pending-alert-card {
-      background: #dc2626;
-      color: #ffffff;
-      border: 1px solid #b91c1c;
-    }
-    .pending-alert-card .card-title {
-      color: #ffffff;
-      border-bottom-color: rgba(255, 255, 255, 0.3);
-    }
-    .pending-alert-card.all-done {
-      background: #15803d;
-      border-color: #166534;
-    }
+    /* Individual Pending Division Pill: Red Background & White Text ONLY on each division pill */
     .pending-badge-red {
       display: inline-block;
-      background: rgba(255, 255, 255, 0.2);
+      background: #dc2626;
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 6px;
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 700;
-      margin: 3px;
+      margin: 3px 4px 3px 0;
+      box-shadow: 0 1px 2px rgba(220, 38, 38, 0.25);
     }
     .nav-pills {
       display: flex;
@@ -311,8 +298,8 @@
 
     <!-- VIEW 1: DAILY ENTRY -->
     <div id="entryView">
-      <!-- TOP PENDING CARD (RED BACKGROUND, WHITE TEXT) -->
-      <div id="pendingAlertCard" class="card pending-alert-card">
+      <!-- TOP PENDING CARD (Normal white card; ONLY each division pill has Red Background & White Text) -->
+      <div class="card">
         <div class="card-title">⚠️ എൻട്രി ബാക്കിയുള്ള ഡിവിഷനുകൾ (Pending)</div>
         <div id="pendingList"></div>
       </div>
@@ -836,6 +823,7 @@
   let loaderTimer = null;
   let activeAbortController = null;
   let isEditingExistingEntry = false;
+  let hasInitialDivisionSelected = false;
   let currentMonthlyStats = { nm5Total: 0, nm6to8Total: 0, milkTotal: 0, eggTotal: 0, grandTotalAllowed: 0 };
 
   function setHtml(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
@@ -856,8 +844,36 @@
   }
   function clearUserSession() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
 
+  // Check if Edit Lock is currently active (automatically expires at 1:00 AM the next day)
+  function isTeacherEditCurrentlyLocked() {
+    if (!appData || !appData.isEditDisabled) return false;
+    if (appData.disabledUntilTimestamp) {
+      const untilMs = Number(appData.disabledUntilTimestamp);
+      if (!isNaN(untilMs) && Date.now() >= untilMs) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function getTeacherDefaultDivision(sortedCS) {
+    if (!currentUser || !sortedCS || sortedCS.length === 0) return '';
+    const assigned = String(currentUser.assignedDivision || currentUser.division || '').trim();
+    if (assigned && assigned.toUpperCase() !== 'ALL') {
+      const exactMatch = sortedCS.find(c => String(c.division || '').trim().toUpperCase() === assigned.toUpperCase());
+      if (exactMatch) return exactMatch.division;
+    }
+    const uName = String(currentUser.name || '').trim().toLowerCase();
+    if (uName) {
+      const teacherMatch = sortedCS.find(c => String(c.teacher || '').trim().toLowerCase() === uName);
+      if (teacherMatch) return teacherMatch.division;
+    }
+    return '';
+  }
+
   function applyLoggedInUI(userObj) {
     currentUser = userObj;
+    hasInitialDivisionSelected = false;
     document.getElementById('loginSection').classList.add('hidden');
     document.getElementById('appSection').classList.remove('hidden');
     setText('userNameDisplay', currentUser.name || '');
@@ -966,11 +982,20 @@
   }
 
   async function toggleGuestEditLock(disable) {
-    const confirmMsg = disable ? 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ Disable ചെയ്യണോ?' : 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ ഇപ്പോൾ Enable ചെയ്യണോ?';
+    const confirmMsg = disable
+      ? 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ Disable ചെയ്യണോ? (ഇത് പിറ്റേ ദിവസം പുലർച്ചെ 1:00 AM-ന് തനിയെ Enable ആകും)'
+      : 'അധ്യാപകർക്കുള്ള Edit ഓപ്ഷൻ ഇപ്പോൾ Enable ചെയ്യണോ?';
     if (!confirm(confirmMsg)) return;
     showLoader('അപ്ഡേറ്റ് ചെയ്യുന്നു...');
     try {
-      const res = await callApi('setEditLock', { disable });
+      // Calculate next day 1:00 AM IST timestamp to pass along
+      const now = new Date();
+      const next1AM = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 1, 0, 0, 0);
+      const res = await callApi('setEditLock', {
+        disable,
+        unlockAtIso: disable ? next1AM.toISOString() : '',
+        unlockHour: 1
+      });
       alert(res.message);
       await loadDashboard();
     } catch (err) { hideLoader(); alert('മാറ്റം വരുത്തുന്നതിൽ പിശക് സംഭവിച്ചു.'); }
@@ -994,6 +1019,7 @@
     cancelLoading();
     clearUserSession();
     currentUser = null;
+    hasInitialDivisionSelected = false;
     document.getElementById('appSection').classList.add('hidden');
     document.getElementById('loginSection').classList.remove('hidden');
     setVal('mobileInput', '');
@@ -1037,8 +1063,9 @@
     const classStrength = appData.classStrength || [];
 
     if (!isAdminUser()) {
-      const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
-      const targetDivs = (assignedDiv && assignedDiv !== 'ALL') ? [assignedDiv] : classStrength.map(c => c.division);
+      const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+      const teacherDiv = getTeacherDefaultDivision(sortedCS);
+      const targetDivs = teacherDiv ? [teacherDiv] : sortedCS.map(c => c.division);
       let msg = `🍛 *NOONMEAL ATTENDANCE*\n📅 *Date:* ${formattedDate}\n------------------------\n`;
       let hasData = false;
       targetDivs.forEach(div => {
@@ -1101,13 +1128,14 @@
 
   function renderGuestDivisionTable() {
     if (isAdminUser() || !appData) return;
-    setHtml('guestEditStatusBanner', appData.isEditDisabled ? `<div class="lock-banner">🔒 Editing not available now (disabled by admin).</div>` : '');
+    const locked = isTeacherEditCurrentlyLocked();
+    setHtml('guestEditStatusBanner', locked ? `<div class="lock-banner">🔒 Editing not available now (disabled by admin until 1:00 AM tomorrow).</div>` : '');
     const divs = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
     const submittedMap = appData.submittedMap || {};
     let html = '';
     divs.forEach(cls => {
       const saved = submittedMap[cls.division];
-      const act = saved ? (appData.isEditDisabled ? `<button type="button" class="btn btn-sm" disabled>Edit</button>` : `<button type="button" class="btn btn-sm" onclick="startEditDivision('${cls.division}')">Edit</button>`) : '-';
+      const act = saved ? (locked ? `<button type="button" class="btn btn-sm" disabled>Edit</button>` : `<button type="button" class="btn btn-sm" onclick="startEditDivision('${cls.division}')">Edit</button>`) : '-';
       html += `<tr style="${saved ? 'background:#f1f8e9;' : ''}"><td><strong>${cls.division}</strong></td><td>${saved ? saved.boys : 0}</td><td>${saved ? saved.girls : 0}</td><td><strong>${saved ? saved.total : 0}</strong></td><td>${act}</td></tr>`;
     });
     setHtml('guestDivisionTableBody', html);
@@ -1131,15 +1159,10 @@
     setVal('entryDateDisplay', appData.displayDate || activeDate);
     setText('todayBadge', activeDate);
 
-    // Top Pending Alert Card styling (Red background, White text)
-    const pendingCard = document.getElementById('pendingAlertCard');
-    if (pendingDivs.length === 0) {
-      if (pendingCard) pendingCard.classList.add('all-done');
-      setHtml('pendingList', '<span class="pending-badge-red">✅ എല്ലാ ഡിവിഷനുകളും എൻട്രി പൂർത്തിയാക്കി!</span>');
-    } else {
-      if (pendingCard) pendingCard.classList.remove('all-done');
-      setHtml('pendingList', pendingDivs.map(d => `<span class="pending-badge-red">${d}</span>`).join(''));
-    }
+    // Individual Pending Division pills: ONLY each division badge gets Red background & White text
+    setHtml('pendingList', pendingDivs.length === 0
+      ? '<span class="badge badge-done">✅ എല്ലാ ഡിവിഷനുകളും എൻട്രി പൂർത്തിയാക്കി!</span>'
+      : pendingDivs.map(d => `<span class="pending-badge-red">${d}</span>`).join(''));
 
     const select = document.getElementById('divisionSelect');
     const prevDiv = select.value;
@@ -1151,8 +1174,23 @@
       opt.text = item.division + (submittedMap[item.division] ? ' ✅' : ' (Pending)');
       select.appendChild(opt);
     });
-    if (prevDiv && sortedCS.some(c => c.division === prevDiv)) select.value = prevDiv;
-    else if (currentUser && currentUser.assignedDivision && currentUser.assignedDivision !== 'ALL') select.value = currentUser.assignedDivision;
+
+    // Default Division selection for Teachers on login while keeping all divisions listed
+    if (!isAdminUser() && !hasInitialDivisionSelected) {
+      const defaultTeacherDiv = getTeacherDefaultDivision(sortedCS);
+      if (defaultTeacherDiv) {
+        select.value = defaultTeacherDiv;
+      } else if (prevDiv && sortedCS.some(c => c.division === prevDiv)) {
+        select.value = prevDiv;
+      }
+      hasInitialDivisionSelected = true;
+    } else if (prevDiv && sortedCS.some(c => c.division === prevDiv)) {
+      select.value = prevDiv;
+    } else if (!isAdminUser()) {
+      const defaultTeacherDiv = getTeacherDefaultDivision(sortedCS);
+      if (defaultTeacherDiv) select.value = defaultTeacherDiv;
+    }
+
     onDivisionChange(false);
 
     if (isAdminUser()) {
@@ -1161,8 +1199,9 @@
       setText('sumBoys', ts.boys);
       setText('sumGirls', ts.girls);
       setText('sumTotal', ts.total);
-      setHtml('adminEditLockStatus', appData.isEditDisabled
-        ? `<div class="lock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Disabled</strong> (${appData.disabledUntilText} വരെ)</div>`
+      const locked = isTeacherEditCurrentlyLocked();
+      setHtml('adminEditLockStatus', locked
+        ? `<div class="lock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Disabled</strong> (${appData.disabledUntilText || 'നാളെ പുലർച്ചെ 1:00 AM'} വരെ)</div>`
         : `<div class="unlock-banner">നിലവിലെ അവസ്ഥ: <strong>Edit Enabled</strong></div>`);
 
       if (!document.getElementById('monthlySelectInput').value) setVal('monthlySelectInput', activeMonth);
@@ -1413,7 +1452,6 @@
       </div>`;
   }
 
-  // Group entries by each individual Item name for Actual Expense
   function getIndividualItemGroups(entries) {
     const groupsMap = new Map();
     entries.forEach(item => {
@@ -1649,7 +1687,6 @@
     setText(prefix + 'BalanceDisplay', formatCurrency(allowedForMonth - totalSpent));
     setHtml(prefix + 'TableBody', tbodyHtml);
 
-    // Render separate tables below
     renderCategoryBreakdowns(expenseType, entries);
   }
 
@@ -2207,7 +2244,7 @@
     const existing = submittedMap[div];
     if (existing) {
       boysInput.value = existing.boys; girlsInput.value = existing.girls;
-      if (!isAdminUser() && appData && appData.isEditDisabled) {
+      if (!isAdminUser() && isTeacherEditCurrentlyLocked()) {
         boysInput.readOnly = true; girlsInput.readOnly = true; submitBtn.disabled = true; submitBtn.innerText = 'Edit Disabled';
       } else {
         boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Update Attendance';
@@ -2302,12 +2339,13 @@
 
     if (!isAdminUser()) {
       document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
-      const assignedDiv = String((currentUser && currentUser.assignedDivision) || '').trim();
-      const targetDivs = (assignedDiv && assignedDiv !== 'ALL') ? [assignedDiv] : classStrength.map(c => c.division);
+      const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
+      const teacherDiv = getTeacherDefaultDivision(sortedCS);
+      const targetDivs = teacherDiv ? [teacherDiv] : sortedCS.map(c => c.division);
       setHtml('finalDetailsContainer', targetDivs.map(div => {
         const rec = dateFinalMap[div] || dateFinalMap['ALL'];
         return rec ? renderFinalStrengthTableHtml(`Class ${div} (${selectedDate})`, classStrength.find(c => c.division === div), rec, true)
-                   : `<div class="section-box" style="text-align:center;"><strong>Class ${div}</strong> — വിവരങ്ങൾ ലഭ്യമല്ല.</div>`;
+                   : `<div class="section-box" style="text-align:center;"><strong>Class ${div}</strong> — Attendance അഡ്മിൻ  അപ്ഡേറ്റ് ചെയ്ത ശേഷമേ ഇവിടെ വിവരങ്ങൾ ലഭ്യമാകുകയുള്ളൂ..</div>`;
       }).join(''));
       return;
     }
