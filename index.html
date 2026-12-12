@@ -196,10 +196,13 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+    .grid-4-eq { display: grid; grid-template-columns: 1fr 1.3fr 1.6fr 1fr; gap: 10px; align-items: end; }
     .grid-5 { display: grid; grid-template-columns: 1fr 1fr 1.3fr 1.5fr 1fr; gap: 10px; align-items: end; }
-    @media (max-width: 900px) { .grid-5 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 900px) {
+      .grid-5, .grid-4-eq { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 560px) {
-      .grid-2, .grid-3, .grid-5 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-5, .grid-4-eq { grid-template-columns: 1fr; }
       .grid-4 { grid-template-columns: 1fr 1fr; }
     }
     .stat-box {
@@ -307,7 +310,7 @@
       <input type="password" id="adminPasswordInput" placeholder="Admin Password നൽകുക">
     </div>
     <div id="loginError" style="color:var(--danger); font-size:0.82rem; margin-bottom:10px; font-weight:600;"></div>
-    <button type="button" class="btn" onclick="handleLogin()">Login ചെയ്യുക</button>
+    <button type="button" class="btn" onclick="handleLogin()">Login</button>
   </div>
 </div>
 
@@ -778,7 +781,7 @@
       </div>
     </div>
 
-    <!-- VIEW 7: ACTUAL EXPENSE -->
+    <!-- VIEW 7: ACTUAL EXPENSE (WITHOUT VOUCHER NO) -->
     <div id="actualExpenseView" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -800,14 +803,10 @@
         <div class="section-box">
           <h4 id="actFormHeading">പുതിയ Actual Expense രേഖപ്പെടുത്തുക</h4>
           <input type="hidden" id="actEditRowIndex" value="">
-          <div class="grid-5">
+          <div class="grid-4-eq">
             <div class="form-group">
               <label for="actDateInput">Date</label>
               <input type="date" id="actDateInput">
-            </div>
-            <div class="form-group">
-              <label for="actVoucherInput">Voucher No</label>
-              <input type="text" id="actVoucherInput" placeholder="V.No">
             </div>
             <div class="form-group">
               <label for="actItemSelect">Item</label>
@@ -862,11 +861,10 @@
           <table>
             <thead>
               <tr>
-                <th style="width:13%;">Date</th>
-                <th style="width:14%;">Voucher No</th>
+                <th style="width:15%;">Date</th>
                 <th style="text-align:left; padding-left:8px;">Items</th>
-                <th style="text-align:right; padding-right:8px; width:16%;">Amount (₹)</th>
-                <th style="width:24%;">Action</th>
+                <th style="text-align:right; padding-right:8px; width:18%;">Amount (₹)</th>
+                <th style="width:26%;">Action</th>
               </tr>
             </thead>
             <tbody id="actTableBody"></tbody>
@@ -1646,6 +1644,7 @@
     return Array.from(groupsMap.values());
   }
 
+  // ACTUAL EXPENSE ITEM-WISE TABLES (WITHOUT VOUCHER NO COLUMN)
   function renderActualItemWiseTables(entries) {
     if (!entries || entries.length === 0) {
       setHtml('actCategoryBreakdownContainer', '');
@@ -1676,7 +1675,6 @@
         rowsHtml += `
           <tr>
             <td>${formatDateDDMMYYYY(item.date)}</td>
-            <td>${item.voucherNo || '-'}</td>
             <td style="text-align:left; padding-left:8px;">${itemDisplay}</td>
             <td class="amount-cell" style="padding-right:8px;">${formatCurrency(amt)}</td>
           </tr>`;
@@ -1684,7 +1682,7 @@
 
       rowsHtml += `
         <tr style="background:${theme.bg}; font-weight:700; font-size:0.94rem;">
-          <td colspan="3" style="text-align:right; padding-right:10px;">Grand Total (${grp.itemName})</td>
+          <td colspan="2" style="text-align:right; padding-right:10px;">Grand Total (${grp.itemName})</td>
           <td class="amount-cell" style="padding-right:8px; color:${theme.header};">${formatCurrency(groupTotal)}</td>
         </tr>`;
 
@@ -1698,10 +1696,9 @@
           <table>
             <thead>
               <tr>
-                <th style="background:${theme.header}; width:16%;">Date</th>
-                <th style="background:${theme.header}; width:18%;">Voucher No</th>
+                <th style="background:${theme.header}; width:18%;">Date</th>
                 <th style="background:${theme.header}; text-align:left; padding-left:8px;">Items</th>
-                <th style="background:${theme.header}; text-align:right; padding-right:8px; width:20%;">Amount (₹)</th>
+                <th style="background:${theme.header}; text-align:right; padding-right:8px; width:22%;">Amount (₹)</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -1728,7 +1725,6 @@
       grandTotal += amt;
       return [
         formatDateDDMMYYYY(item.date),
-        item.voucherNo || '-',
         formatExpenseItemWithQtyRate(item),
         Number(amt.toFixed(2))
       ];
@@ -1737,16 +1733,16 @@
     const wsData = [
       [`${displayItemName.toUpperCase()} - ACTUAL EXPENSE STATEMENT (${selectedMonth})`],
       [],
-      ['Date', 'Voucher No', 'Items', 'Amount (Rs.)'],
+      ['Date', 'Items', 'Amount (Rs.)'],
       ...rows,
       [],
-      ['', '', `Grand Total (${displayItemName})`, Number(grandTotal.toFixed(2))]
+      ['', `Grand Total (${displayItemName})`, Number(grandTotal.toFixed(2))]
     ];
 
     const safeFileName = displayItemName.replace(/[^a-zA-Z0-9_-]/g, '_');
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
+    ws['!cols'] = [{ wch: 14 }, { wch: 52 }, { wch: 16 }];
     XLSX.utils.book_append_sheet(wb, ws, safeFileName.slice(0, 31) || 'Item_Statement');
     XLSX.writeFile(wb, `Actual_${safeFileName}_${selectedMonth}.xlsx`);
   }
@@ -1815,6 +1811,7 @@
   function renderExpenseTable(expenseType) {
     if (!isAdminUser() || !appData) return;
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
+    const isActual = expenseType === 'actual';
     const selectedMonth = document.getElementById(prefix + 'MonthSelect').value;
     if (!selectedMonth) return;
 
@@ -1823,21 +1820,24 @@
 
     let totalSpent = 0, tbodyHtml = '';
     if (entries.length === 0) {
-      tbodyHtml = `<tr><td colspan="5" style="color:#666; padding:14px;">ഈ മാസം രേഖകൾ ഒന്നും ലഭ്യമല്ല.</td></tr>`;
+      const emptyColspan = isActual ? 4 : 5;
+      tbodyHtml = `<tr><td colspan="${emptyColspan}" style="color:#666; padding:14px;">ഈ മാസം രേഖകൾ ഒന്നും ലഭ്യമല്ല.</td></tr>`;
     } else {
       entries.forEach((item, idx) => {
         const amt = toNum(item.amount);
         totalSpent += amt;
         const itemDisplay = formatExpenseItemHtml(item);
 
-        const transferBtnHtml = expenseType === 'actual'
+        const transferBtnHtml = isActual
           ? `<button type="button" class="btn-icon transfer" title="Save to Expenditure" onclick="copyActualToExpenditure(${item.rowIndex})">📤 Save to Expenditure</button>`
           : '';
+
+        const voucherCellHtml = isActual ? '' : `<td>${item.voucherNo || '-'}</td>`;
 
         tbodyHtml += `
           <tr>
             <td>${formatDateDDMMYYYY(item.date)}</td>
-            <td>${item.voucherNo || '-'}</td>
+            ${voucherCellHtml}
             <td style="text-align:left; padding-left:8px;">${itemDisplay}</td>
             <td class="amount-cell" style="padding-right:8px;">${formatCurrency(amt)}</td>
             <td style="white-space:nowrap;">
@@ -1849,9 +1849,10 @@
             </td>
           </tr>`;
       });
+      const totalColspan = isActual ? 2 : 3;
       tbodyHtml += `
         <tr style="background:#d9efe9; font-weight:700;">
-          <td colspan="3" style="text-align:right; padding-right:10px;">Total Amount</td>
+          <td colspan="${totalColspan}" style="text-align:right; padding-right:10px;">Total Amount</td>
           <td class="amount-cell" style="padding-right:8px;">${formatCurrency(totalSpent)}</td>
           <td></td>
         </tr>`;
@@ -1887,7 +1888,7 @@
         expenseType: 'expenditure',
         rowIndex: 0,
         date: target.date,
-        voucherNo: target.voucherNo || '',
+        voucherNo: '',
         item: target.item,
         quantity: target.quantity || '',
         rate: target.rate || '',
@@ -1913,7 +1914,9 @@
 
     setVal(prefix + 'EditRowIndex', target.rowIndex);
     setVal(prefix + 'DateInput', target.date);
-    setVal(prefix + 'VoucherInput', target.voucherNo || '');
+    if (expenseType !== 'actual') {
+      setVal(prefix + 'VoucherInput', target.voucherNo || '');
+    }
     setVal(prefix + 'DetailsInput', target.details || '');
     setVal(prefix + 'AmountInput', target.amount);
 
@@ -1947,7 +1950,9 @@
   function resetExpenseForm(prefix) {
     const isAct = prefix === 'act';
     setVal(prefix + 'EditRowIndex', '');
-    setVal(prefix + 'VoucherInput', '');
+    if (!isAct) {
+      setVal(prefix + 'VoucherInput', '');
+    }
     setVal(prefix + 'ItemSelect', 'Grocery');
     document.getElementById(prefix + 'OtherItemGroup').classList.add('hidden');
     setVal(prefix + 'OtherItemInput', '');
@@ -1963,7 +1968,8 @@
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
     const editRowIndex = document.getElementById(prefix + 'EditRowIndex').value;
     const dateVal = document.getElementById(prefix + 'DateInput').value;
-    const voucherNo = document.getElementById(prefix + 'VoucherInput').value.trim();
+    const voucherEl = document.getElementById(prefix + 'VoucherInput');
+    const voucherNo = (expenseType === 'actual' || !voucherEl) ? '' : voucherEl.value.trim();
     const selectedItem = document.getElementById(prefix + 'ItemSelect').value;
     const otherItemText = document.getElementById(prefix + 'OtherItemInput').value.trim();
     const details = document.getElementById(prefix + 'DetailsInput').value.trim();
@@ -2049,13 +2055,14 @@
   // PDF & EXCEL DOWNLOAD
   function exportExpenseReport(expenseType, format) {
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
+    const isActual = expenseType === 'actual';
     const selectedMonth = document.getElementById(prefix + 'MonthSelect').value;
     if (!selectedMonth) { alert('മാസം തിരഞ്ഞെടുക്കുക.'); return; }
 
     const entries = getSortedMonthExpenseEntries(expenseType, selectedMonth);
     if (entries.length === 0) { alert('ഡൗൺലോഡ് ചെയ്യാൻ ഈ മാസം ഡാറ്റയൊന്നും ലഭ്യമല്ല.'); return; }
 
-    const titleText = expenseType === 'actual'
+    const titleText = isActual
       ? `ACTUAL EXPENSE STATEMENT (${selectedMonth})`
       : `EXPENDITURE STATEMENT (${selectedMonth})`;
 
@@ -2065,6 +2072,13 @@
     const tableRows = entries.map(item => {
       const amt = toNum(item.amount);
       totalAmt += amt;
+      if (isActual) {
+        return [
+          formatDateDDMMYYYY(item.date),
+          formatExpenseItemWithQtyRate(item),
+          amt.toFixed(2)
+        ];
+      }
       return [
         formatDateDDMMYYYY(item.date),
         item.voucherNo || '-',
@@ -2076,19 +2090,32 @@
     const balanceAmt = allowedAmt - totalAmt;
 
     if (format === 'excel') {
-      const wsData = [
-        [titleText],
-        [],
-        ['Date', 'Voucher No', 'Items', 'Amount (Rs.)'],
-        ...tableRows.map(r => [r[0], r[1], r[2], Number(r[3])]),
-        [],
-        ['', '', 'Total Amount', Number(totalAmt.toFixed(2))],
-        ['', '', 'Allowed Amount', Number(allowedAmt.toFixed(2))],
-        ['', '', 'Balance', Number(balanceAmt.toFixed(2))]
-      ];
+      const wsData = isActual
+        ? [
+            [titleText],
+            [],
+            ['Date', 'Items', 'Amount (Rs.)'],
+            ...tableRows.map(r => [r[0], r[1], Number(r[2])]),
+            [],
+            ['', 'Total Amount', Number(totalAmt.toFixed(2))],
+            ['', 'Allowed Amount', Number(allowedAmt.toFixed(2))],
+            ['', 'Balance', Number(balanceAmt.toFixed(2))]
+          ]
+        : [
+            [titleText],
+            [],
+            ['Date', 'Voucher No', 'Items', 'Amount (Rs.)'],
+            ...tableRows.map(r => [r[0], r[1], r[2], Number(r[3])]),
+            [],
+            ['', '', 'Total Amount', Number(totalAmt.toFixed(2))],
+            ['', '', 'Allowed Amount', Number(allowedAmt.toFixed(2))],
+            ['', '', 'Balance', Number(balanceAmt.toFixed(2))]
+          ];
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(wsData);
-      ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
+      ws['!cols'] = isActual
+        ? [{ wch: 14 }, { wch: 52 }, { wch: 16 }]
+        : [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Statement');
       XLSX.writeFile(wb, `${expenseType}_${selectedMonth}.xlsx`);
     } else {
@@ -2101,19 +2128,24 @@
 
       doc.autoTable({
         startY: 28,
-        head: [['Date', 'Voucher No', 'Items', 'Amount (Rs.)']],
-        body: [
-          ...tableRows,
-          ['', '', 'Total Amount', totalAmt.toFixed(2)]
-        ],
+        head: isActual ? [['Date', 'Items', 'Amount (Rs.)']] : [['Date', 'Voucher No', 'Items', 'Amount (Rs.)']],
+        body: isActual
+          ? [...tableRows, ['', 'Total Amount', totalAmt.toFixed(2)]]
+          : [...tableRows, ['', '', 'Total Amount', totalAmt.toFixed(2)]],
         theme: 'grid',
         headStyles: { fillColor: [0, 107, 94] },
-        columnStyles: {
-          0: { cellWidth: 28 },
-          1: { cellWidth: 30 },
-          2: { cellWidth: 94 },
-          3: { cellWidth: 30, halign: 'right' }
-        }
+        columnStyles: isActual
+          ? {
+              0: { cellWidth: 30 },
+              1: { cellWidth: 120 },
+              2: { cellWidth: 32, halign: 'right' }
+            }
+          : {
+              0: { cellWidth: 28 },
+              1: { cellWidth: 30 },
+              2: { cellWidth: 94 },
+              3: { cellWidth: 30, halign: 'right' }
+            }
       });
       doc.save(`${expenseType}_${selectedMonth}.pdf`);
     }
