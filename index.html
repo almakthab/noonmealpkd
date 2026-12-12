@@ -193,16 +193,37 @@
     .btn-icon.edit { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
     .btn-icon.del { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
     .btn-icon.transfer { background: #dcfce7; color: #166534; border-color: #bbf7d0; font-weight: 600; }
+    .status-badge-paid {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .status-badge-unpaid {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
     .grid-4-eq { display: grid; grid-template-columns: 1fr 1.3fr 1.6fr 1fr; gap: 10px; align-items: end; }
     .grid-5 { display: grid; grid-template-columns: 1fr 1fr 1.3fr 1.5fr 1fr; gap: 10px; align-items: end; }
+    .grid-5-act { display: grid; grid-template-columns: 1fr 1.2fr 1.5fr 1fr 0.9fr; gap: 10px; align-items: end; }
     @media (max-width: 900px) {
-      .grid-5, .grid-4-eq { grid-template-columns: 1fr 1fr; }
+      .grid-5, .grid-4-eq, .grid-5-act { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 560px) {
-      .grid-2, .grid-3, .grid-5, .grid-4-eq { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-5, .grid-4-eq, .grid-5-act { grid-template-columns: 1fr; }
       .grid-4 { grid-template-columns: 1fr 1fr; }
     }
     .stat-box {
@@ -781,7 +802,7 @@
       </div>
     </div>
 
-    <!-- VIEW 7: ACTUAL EXPENSE (WITHOUT VOUCHER NO) -->
+    <!-- VIEW 7: ACTUAL EXPENSE (PAID / UNPAID ONLY IN TOP LIST & SUMMARY BOXES) -->
     <div id="actualExpenseView" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -803,7 +824,7 @@
         <div class="section-box">
           <h4 id="actFormHeading">പുതിയ Actual Expense രേഖപ്പെടുത്തുക</h4>
           <input type="hidden" id="actEditRowIndex" value="">
-          <div class="grid-4-eq">
+          <div class="grid-5-act">
             <div class="form-group">
               <label for="actDateInput">Date</label>
               <input type="date" id="actDateInput">
@@ -829,6 +850,13 @@
             <div class="form-group">
               <label for="actAmountInput">Amount (₹)</label>
               <input type="number" id="actAmountInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label for="actPaymentStatusSelect">Payment Status</label>
+              <select id="actPaymentStatusSelect">
+                <option value="Paid">Paid</option>
+                <option value="Unpaid">Unpaid</option>
+              </select>
             </div>
           </div>
 
@@ -861,14 +889,27 @@
           <table>
             <thead>
               <tr>
-                <th style="width:15%;">Date</th>
+                <th style="width:13%;">Date</th>
                 <th style="text-align:left; padding-left:8px;">Items</th>
-                <th style="text-align:right; padding-right:8px; width:18%;">Amount (₹)</th>
-                <th style="width:26%;">Action</th>
+                <th style="text-align:right; padding-right:8px; width:15%;">Amount (₹)</th>
+                <th style="width:13%;">Status</th>
+                <th style="width:27%;">Action</th>
               </tr>
             </thead>
             <tbody id="actTableBody"></tbody>
           </table>
+        </div>
+
+        <!-- PAID & UNPAID SUMMARY BOXES RIGHT BELOW THE TOP LIST -->
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="stat-box" style="background:#dcfce7; border:1.5px solid #22c55e;">
+            <span style="color:#166534; font-weight:700; font-size:0.86rem;">✅ Paid Amount (Total)</span>
+            <strong style="color:#15803d; font-size:1.35rem;" id="actPaidTotalBox">₹ 0.00</strong>
+          </div>
+          <div class="stat-box" style="background:#fee2e2; border:1.5px solid #ef4444;">
+            <span style="color:#991b1b; font-weight:700; font-size:0.86rem;">⏳ Unpaid Amount (Total)</span>
+            <strong style="color:#dc2626; font-size:1.35rem;" id="actUnpaidTotalBox">₹ 0.00</strong>
+          </div>
         </div>
 
         <div id="actCategoryBreakdownContainer" style="margin-top:24px;"></div>
@@ -1194,7 +1235,7 @@
   function renderGuestDivisionTable() {
     if (isAdminUser() || !appData) return;
     const locked = isTeacherEditCurrentlyLocked();
-    setHtml('guestEditStatusBanner', locked ? `<div class="lock-banner">🔒 Editing not available now (disabled by admin until 1:00 AM tomorrow).</div>` : '');
+    setHtml('guestEditStatusBanner', locked ? `<div class="lock-banner">🔒 Editing Not Available (Disabled by admin)</div>` : '');
     const divs = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
     const submittedMap = appData.submittedMap || {};
     let html = '';
@@ -1476,6 +1517,19 @@
     return null;
   }
 
+  function extractPaymentStatusFromRecord(item) {
+    const rawStatus = String(item.paymentStatus || item.status || '').trim().toLowerCase();
+    if (rawStatus === 'unpaid') return 'Unpaid';
+    if (rawStatus === 'paid') return 'Paid';
+    const det = String(item.details || '');
+    if (/\[UNPAID\]/i.test(det)) return 'Unpaid';
+    return 'Paid';
+  }
+
+  function stripPaymentTagFromDetails(detailsStr) {
+    return String(detailsStr || '').replace(/\s*\[(PAID|UNPAID)\]\s*/gi, ' ').trim();
+  }
+
   function updateQtyRateBoxVisibility(prefix, selectedItem) {
     const qrBox = document.getElementById(prefix + 'QtyRateBox');
     const amountEl = document.getElementById(prefix + 'AmountInput');
@@ -1541,7 +1595,8 @@
   function normalizeExpenseRecord(item) {
     let qty = toNum(item.quantity);
     let rate = toNum(item.rate);
-    let details = String(item.details || '').trim();
+    const paymentStatus = extractPaymentStatusFromRecord(item);
+    let details = stripPaymentTagFromDetails(item.details);
     if ((qty === 0 || rate === 0) && details) {
       const parsed = parseQtyRateFromDetails(details);
       if (parsed) {
@@ -1554,7 +1609,8 @@
       ...item,
       quantity: qty,
       rate: rate,
-      details: details
+      details: details,
+      paymentStatus: paymentStatus
     };
   }
 
@@ -1644,7 +1700,7 @@
     return Array.from(groupsMap.values());
   }
 
-  // ACTUAL EXPENSE ITEM-WISE TABLES (WITHOUT VOUCHER NO COLUMN)
+  // BOTTOM ITEM-WISE SEPARATE TABLES IN ACTUAL EXPENSE (WITHOUT PAID / UNPAID COLUMN)
   function renderActualItemWiseTables(entries) {
     if (!entries || entries.length === 0) {
       setHtml('actCategoryBreakdownContainer', '');
@@ -1818,15 +1874,28 @@
     const allowedForMonth = getAllowedAmountForMonth(selectedMonth);
     const entries = getSortedMonthExpenseEntries(expenseType, selectedMonth);
 
-    let totalSpent = 0, tbodyHtml = '';
+    let totalSpent = 0;
+    let totalPaid = 0;
+    let totalUnpaid = 0;
+    let tbodyHtml = '';
+
     if (entries.length === 0) {
-      const emptyColspan = isActual ? 4 : 5;
-      tbodyHtml = `<tr><td colspan="${emptyColspan}" style="color:#666; padding:14px;">ഈ മാസം രേഖകൾ ഒന്നും ലഭ്യമല്ല.</td></tr>`;
+      tbodyHtml = `<tr><td colspan="5" style="color:#666; padding:14px;">ഈ മാസം രേഖകൾ ഒന്നും ലഭ്യമല്ല.</td></tr>`;
     } else {
       entries.forEach((item, idx) => {
         const amt = toNum(item.amount);
         totalSpent += amt;
+        if (isActual) {
+          if (item.paymentStatus === 'Unpaid') totalUnpaid += amt;
+          else totalPaid += amt;
+        }
         const itemDisplay = formatExpenseItemHtml(item);
+
+        const statusCellHtml = isActual
+          ? `<td>${item.paymentStatus === 'Unpaid'
+              ? '<span class="status-badge-unpaid">Unpaid</span>'
+              : '<span class="status-badge-paid">Paid</span>'}</td>`
+          : '';
 
         const transferBtnHtml = isActual
           ? `<button type="button" class="btn-icon transfer" title="Save to Expenditure" onclick="copyActualToExpenditure(${item.rowIndex})">📤 Save to Expenditure</button>`
@@ -1840,6 +1909,7 @@
             ${voucherCellHtml}
             <td style="text-align:left; padding-left:8px;">${itemDisplay}</td>
             <td class="amount-cell" style="padding-right:8px;">${formatCurrency(amt)}</td>
+            ${statusCellHtml}
             <td style="white-space:nowrap;">
               <button type="button" class="btn-icon" title="Move Up" ${idx === 0 ? 'disabled' : ''} onclick="moveExpenseEntry('${expenseType}', ${item.rowIndex}, 'up')">⬆️</button>
               <button type="button" class="btn-icon" title="Move Down" ${idx === entries.length - 1 ? 'disabled' : ''} onclick="moveExpenseEntry('${expenseType}', ${item.rowIndex}, 'down')">⬇️</button>
@@ -1850,10 +1920,12 @@
           </tr>`;
       });
       const totalColspan = isActual ? 2 : 3;
+      const extraEmptyCell = isActual ? `<td></td>` : '';
       tbodyHtml += `
         <tr style="background:#d9efe9; font-weight:700;">
           <td colspan="${totalColspan}" style="text-align:right; padding-right:10px;">Total Amount</td>
           <td class="amount-cell" style="padding-right:8px;">${formatCurrency(totalSpent)}</td>
+          ${extraEmptyCell}
           <td></td>
         </tr>`;
     }
@@ -1862,6 +1934,11 @@
     setText(prefix + 'SpentTotalDisplay', formatCurrency(totalSpent));
     setText(prefix + 'BalanceDisplay', formatCurrency(allowedForMonth - totalSpent));
     setHtml(prefix + 'TableBody', tbodyHtml);
+
+    if (isActual) {
+      setText('actPaidTotalBox', formatCurrency(totalPaid));
+      setText('actUnpaidTotalBox', formatCurrency(totalUnpaid));
+    }
 
     renderCategoryBreakdowns(expenseType, entries);
   }
@@ -1914,7 +1991,9 @@
 
     setVal(prefix + 'EditRowIndex', target.rowIndex);
     setVal(prefix + 'DateInput', target.date);
-    if (expenseType !== 'actual') {
+    if (expenseType === 'actual') {
+      setVal('actPaymentStatusSelect', target.paymentStatus || 'Paid');
+    } else {
       setVal(prefix + 'VoucherInput', target.voucherNo || '');
     }
     setVal(prefix + 'DetailsInput', target.details || '');
@@ -1950,7 +2029,9 @@
   function resetExpenseForm(prefix) {
     const isAct = prefix === 'act';
     setVal(prefix + 'EditRowIndex', '');
-    if (!isAct) {
+    if (isAct) {
+      setVal('actPaymentStatusSelect', 'Paid');
+    } else {
       setVal(prefix + 'VoucherInput', '');
     }
     setVal(prefix + 'ItemSelect', 'Grocery');
@@ -1976,6 +2057,9 @@
     const qtyVal = toNum(document.getElementById(prefix + 'QtyInput').value);
     const rateVal = toNum(document.getElementById(prefix + 'RateInput').value);
     let amount = toNum(document.getElementById(prefix + 'AmountInput').value);
+    const paymentStatus = expenseType === 'actual'
+      ? (document.getElementById('actPaymentStatusSelect').value || 'Paid')
+      : '';
 
     if (!dateVal) { alert('ദയവായി തീയതി (Date) തിരഞ്ഞെടുക്കുക.'); return; }
     let finalItemName = selectedItem;
@@ -1998,6 +2082,10 @@
       combinedDetails = details ? `${qrTag} - ${details}` : qrTag;
     }
 
+    if (expenseType === 'actual' && paymentStatus === 'Unpaid') {
+      combinedDetails = combinedDetails ? `${combinedDetails} [UNPAID]` : '[UNPAID]';
+    }
+
     if (amount <= 0) { alert('ദയവായി ശരിയായ തുക നൽകുക.'); return; }
 
     showLoader(editRowIndex ? 'അപ്ഡേറ്റ് ചെയ്യുന്നു...' : 'സേവ് ചെയ്യുന്നു...');
@@ -2012,6 +2100,7 @@
         rate: QTY_RATE_ITEMS.includes(selectedItem) ? rateVal : '',
         details: combinedDetails,
         amount,
+        paymentStatus,
         userName: currentUser.name
       });
       alert(res.message);
@@ -2068,14 +2157,19 @@
 
     const allowedAmt = getAllowedAmountForMonth(selectedMonth);
     let totalAmt = 0;
+    let totalPaidAmt = 0;
+    let totalUnpaidAmt = 0;
 
     const tableRows = entries.map(item => {
       const amt = toNum(item.amount);
       totalAmt += amt;
       if (isActual) {
+        if (item.paymentStatus === 'Unpaid') totalUnpaidAmt += amt;
+        else totalPaidAmt += amt;
         return [
           formatDateDDMMYYYY(item.date),
           formatExpenseItemWithQtyRate(item),
+          item.paymentStatus || 'Paid',
           amt.toFixed(2)
         ];
       }
@@ -2094,12 +2188,14 @@
         ? [
             [titleText],
             [],
-            ['Date', 'Items', 'Amount (Rs.)'],
-            ...tableRows.map(r => [r[0], r[1], Number(r[2])]),
+            ['Date', 'Items', 'Status', 'Amount (Rs.)'],
+            ...tableRows.map(r => [r[0], r[1], r[2], Number(r[3])]),
             [],
-            ['', 'Total Amount', Number(totalAmt.toFixed(2))],
-            ['', 'Allowed Amount', Number(allowedAmt.toFixed(2))],
-            ['', 'Balance', Number(balanceAmt.toFixed(2))]
+            ['', '', 'Paid Amount', Number(totalPaidAmt.toFixed(2))],
+            ['', '', 'Unpaid Amount', Number(totalUnpaidAmt.toFixed(2))],
+            ['', '', 'Total Amount', Number(totalAmt.toFixed(2))],
+            ['', '', 'Allowed Amount', Number(allowedAmt.toFixed(2))],
+            ['', '', 'Balance', Number(balanceAmt.toFixed(2))]
           ]
         : [
             [titleText],
@@ -2114,7 +2210,7 @@
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       ws['!cols'] = isActual
-        ? [{ wch: 14 }, { wch: 52 }, { wch: 16 }]
+        ? [{ wch: 14 }, { wch: 48 }, { wch: 14 }, { wch: 16 }]
         : [{ wch: 14 }, { wch: 16 }, { wch: 48 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Statement');
       XLSX.writeFile(wb, `${expenseType}_${selectedMonth}.xlsx`);
@@ -2123,22 +2219,31 @@
       const doc = new jsPDF('p', 'mm', 'a4');
       doc.setFontSize(14);
       doc.text(titleText, 14, 16);
-      doc.setFontSize(10);
-      doc.text(`Allowed Amount: Rs. ${allowedAmt.toFixed(2)}  |  Total Spent: Rs. ${totalAmt.toFixed(2)}  |  Balance: Rs. ${balanceAmt.toFixed(2)}`, 14, 23);
+      doc.setFontSize(9.5);
+      const subHeaderLine = isActual
+        ? `Allowed: Rs. ${allowedAmt.toFixed(2)} | Paid: Rs. ${totalPaidAmt.toFixed(2)} | Unpaid: Rs. ${totalUnpaidAmt.toFixed(2)} | Total: Rs. ${totalAmt.toFixed(2)}`
+        : `Allowed Amount: Rs. ${allowedAmt.toFixed(2)}  |  Total Spent: Rs. ${totalAmt.toFixed(2)}  |  Balance: Rs. ${balanceAmt.toFixed(2)}`;
+      doc.text(subHeaderLine, 14, 23);
 
       doc.autoTable({
         startY: 28,
-        head: isActual ? [['Date', 'Items', 'Amount (Rs.)']] : [['Date', 'Voucher No', 'Items', 'Amount (Rs.)']],
+        head: isActual ? [['Date', 'Items', 'Status', 'Amount (Rs.)']] : [['Date', 'Voucher No', 'Items', 'Amount (Rs.)']],
         body: isActual
-          ? [...tableRows, ['', 'Total Amount', totalAmt.toFixed(2)]]
+          ? [
+              ...tableRows,
+              ['', '', 'Paid Amount', totalPaidAmt.toFixed(2)],
+              ['', '', 'Unpaid Amount', totalUnpaidAmt.toFixed(2)],
+              ['', '', 'Total Amount', totalAmt.toFixed(2)]
+            ]
           : [...tableRows, ['', '', 'Total Amount', totalAmt.toFixed(2)]],
         theme: 'grid',
         headStyles: { fillColor: [0, 107, 94] },
         columnStyles: isActual
           ? {
-              0: { cellWidth: 30 },
-              1: { cellWidth: 120 },
-              2: { cellWidth: 32, halign: 'right' }
+              0: { cellWidth: 26 },
+              1: { cellWidth: 100 },
+              2: { cellWidth: 24, halign: 'center' },
+              3: { cellWidth: 32, halign: 'right' }
             }
           : {
               0: { cellWidth: 28 },
@@ -2195,7 +2300,8 @@
     });
 
     (appData.actualExpenses || []).forEach(a => {
-      rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), toNum(a.quantity), toNum(a.rate), '', '']);
+      const st = extractPaymentStatusFromRecord(a);
+      rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), toNum(a.quantity), toNum(a.rate), st, '']);
     });
 
     const csvContent = '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
@@ -2338,15 +2444,21 @@
               rate: toNum(cols[8])
             });
           } else if (sec === 'ACTUAL_EXPENSE') {
+            const st = (cols[9] && String(cols[9]).trim().toLowerCase() === 'unpaid') ? 'Unpaid' : 'Paid';
+            let det = cols[4] || '';
+            if (st === 'Unpaid' && !/\[UNPAID\]/i.test(det)) {
+              det = det ? `${det} [UNPAID]` : '[UNPAID]';
+            }
             parsedBackup.actualExpenses.push({
               date: cols[1] || '',
               voucherNo: cols[2] || '',
               item: cols[3] || '',
-              details: cols[4] || '',
+              details: det,
               amount: toNum(cols[5]),
               sortOrder: toNum(cols[6]),
               quantity: toNum(cols[7]),
-              rate: toNum(cols[8])
+              rate: toNum(cols[8]),
+              paymentStatus: st
             });
           }
         });
@@ -2523,7 +2635,7 @@
     if (existing) {
       boysInput.value = existing.boys; girlsInput.value = existing.girls;
       if (!isAdminUser() && isTeacherEditCurrentlyLocked()) {
-        boysInput.readOnly = true; girlsInput.readOnly = true; submitBtn.disabled = true; submitBtn.innerText = 'Edit Disabled';
+        boysInput.readOnly = true; girlsInput.readOnly = true; submitBtn.disabled = true; submitBtn.innerText = 'Editing Not Available (Disabled by admin)';
       } else {
         boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Update Attendance';
       }
