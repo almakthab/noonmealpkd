@@ -283,6 +283,8 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
     th, td { border: 1px solid #cbd5e1; padding: 9px 8px; text-align: center; }
     th { background: var(--primary); color: #fff; font-weight: 600; }
+    .supp-table th, .supp-table td { padding: 7px 6px; font-size: 0.82rem; min-width: 54px; }
+    .supp-blank-col { background: #f8fafc !important; min-width: 34px !important; width: 34px; }
     .amount-cell { text-align: right; font-weight: 700; font-family: 'Poppins', sans-serif; }
     .grand-total-box {
       background: linear-gradient(135deg, #006b5e, #004d43);
@@ -748,6 +750,18 @@
           <span>Monthly Grand Total Allowed Amount</span>
           <strong id="monthlyGrandTotalAllowed">₹ 0.00</strong>
         </div>
+
+        <!-- SUPPLEMENTARY ATTENDANCE (DIVISION-WISE MILK & EGG) -->
+        <div class="cat-header-bar" style="margin-top:26px;">
+          <div class="sub-heading" style="font-size:1rem;">🥛🥚 Supplementary Attendance (Division-wise Milk &amp; Egg)</div>
+          <button type="button" class="btn btn-sm btn-excel" onclick="exportSupplementaryAttendanceExcel()">📊 Download Excel</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="supp-table" id="supplementaryAttendanceTable">
+            <thead id="suppAttendanceHead"></thead>
+            <tbody id="suppAttendanceBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -1170,6 +1184,7 @@
   let activeAbortController = null;
   let isEditingExistingEntry = false;
   let hasInitialDivisionSelected = false;
+  let abstractSyncTimer = null;
   let currentMonthlyStats = { nm5Total: 0, nm6to8Total: 0, milkTotal: 0, eggTotal: 0, grandTotalAllowed: 0 };
 
   function setHtml(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
@@ -1209,6 +1224,11 @@
   }
   function saveAbstractLocalStore(store) {
     try { localStorage.setItem(ABSTRACT_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    clearTimeout(abstractSyncTimer);
+    abstractSyncTimer = setTimeout(() => {
+      callApi('saveYearlyAbstractData', { abstractData: store })
+        .catch(err => console.warn('Yearly Abstract sync:', err));
+    }, 600);
   }
 
   function isTeacherEditCurrentlyLocked() {
@@ -1417,6 +1437,15 @@
     if (!isoDate) return '';
     const p = String(isoDate).split('-');
     return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : isoDate;
+  }
+
+  function formatDayMonthShort(isoDate) {
+    if (!isoDate) return '';
+    const p = String(isoDate).split('-');
+    if (p.length !== 3) return isoDate;
+    const day = parseInt(p[2], 10);
+    const month = parseInt(p[1], 10);
+    return `${day}/${month}`;
   }
 
   function shareWhatsAppReport(mode) {
@@ -1695,6 +1724,233 @@
 
     currentMonthlyStats = { nm5Total: s.nm5T, nm6to8Total: s.nm6to8T, milkTotal: s.milkT, eggTotal: s.eggT, grandTotalAllowed: 0 };
     recalcMonthlyAllowedAmounts();
+    renderSupplementaryAttendanceTable(selectedMonth);
+  }
+
+  // =========================================================
+  // SUPPLEMENTARY ATTENDANCE (DIVISION-WISE MILK & EGG)
+  // Col 1: Division | Col 2-9 (8 cols): Milk | Col 10: Blank | Col 11-14 (4 cols): Egg
+  // =========================================================
+  function getSupplementaryAttendanceData(selectedMonth) {
+    const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
+    const sortedCS = [...((appData && appData.classStrength) || [])]
+      .sort((a, b) => compareClassDivision(a.division, b.division));
+
+    const divSet = new Set(sortedCS.map(c => String(c.division || '').trim()).filter(Boolean));
+    const monthDates = Object.keys(finalByDateDiv)
+      .filter(dt => String(dt).startsWith(selectedMonth))
+      .sort();
+
+    const milkDates = [];
+    const eggDates = [];
+
+    monthDates.forEach(dt => {
+      const dateMap = finalByDateDiv[dt] || {};
+      let dayMilkTotal = 0;
+      let dayEggTotal = 0;
+
+      Object.entries(dateMap).forEach(([divKey, rec]) => {
+        const cleanDiv = String(divKey || '').trim();
+        if (cleanDiv && cleanDiv !== 'ALL') {
+          divSet.add(cleanDiv);
+          const mT = rec.milkTotal !== '' ? toNum(rec.milkTotal) : (toNum(rec.milkBoys) + toNum(rec.milkGirls));
+          const eT = rec.eggTotal !== '' ? toNum(rec.eggTotal) : (toNum(rec.eggBoys) + toNum(rec.eggGirls));
+          dayMilkTotal += mT;
+          dayEggTotal += eT;
+        }
+      });
+
+      if (dayMilkTotal > 0 && milkDates.length < 8) {
+        milkDates.push(dt);
+      }
+      if (dayEggTotal > 0 && eggDates.length < 4) {
+        eggDates.push(dt);
+      }
+    });
+
+    const divisions = Array.from(divSet).sort(compareClassDivision);
+    const milkTotalsPerSlot = Array(8).fill(0);
+    const eggTotalsPerSlot = Array(4).fill(0);
+
+    const rows = divisions.map(div => {
+      const milkVals = [];
+      for (let i = 0; i < 8; i++) {
+        const dt = milkDates[i];
+        if (!dt) {
+          milkVals.push('');
+        } else {
+          const rec = (finalByDateDiv[dt] || {})[div];
+          if (rec) {
+            const val = rec.milkTotal !== '' ? toNum(rec.milkTotal) : (toNum(rec.milkBoys) + toNum(rec.milkGirls));
+            if (val > 0) {
+              milkVals.push(val);
+              milkTotalsPerSlot[i] += val;
+            } else {
+              milkVals.push('');
+            }
+          } else {
+            milkVals.push('');
+          }
+        }
+      }
+
+      const eggVals = [];
+      for (let j = 0; j < 4; j++) {
+        const dt = eggDates[j];
+        if (!dt) {
+          eggVals.push('');
+        } else {
+          const rec = (finalByDateDiv[dt] || {})[div];
+          if (rec) {
+            const val = rec.eggTotal !== '' ? toNum(rec.eggTotal) : (toNum(rec.eggBoys) + toNum(rec.eggGirls));
+            if (val > 0) {
+              eggVals.push(val);
+              eggTotalsPerSlot[j] += val;
+            } else {
+              eggVals.push('');
+            }
+          } else {
+            eggVals.push('');
+          }
+        }
+      }
+
+      return { division: div, milkVals, eggVals };
+    });
+
+    return {
+      selectedMonth,
+      milkDates,
+      eggDates,
+      rows,
+      milkTotalsPerSlot,
+      eggTotalsPerSlot
+    };
+  }
+
+  function renderSupplementaryAttendanceTable(selectedMonth) {
+    if (!isAdminUser() || !appData) return;
+    const data = getSupplementaryAttendanceData(selectedMonth);
+
+    let milkHeaderCells = '';
+    for (let i = 0; i < 8; i++) {
+      const dtLabel = data.milkDates[i] ? formatDayMonthShort(data.milkDates[i]) : '';
+      milkHeaderCells += `<th style="background:#0277bd;">${dtLabel}</th>`;
+    }
+
+    let eggHeaderCells = '';
+    for (let j = 0; j < 4; j++) {
+      const dtLabel = data.eggDates[j] ? formatDayMonthShort(data.eggDates[j]) : '';
+      eggHeaderCells += `<th style="background:#e65100;">${dtLabel}</th>`;
+    }
+
+    const theadHtml = `
+      <tr>
+        <th rowspan="2" style="background:var(--primary); min-width:85px;">Division</th>
+        <th colspan="8" style="background:#0277bd;">Milk Attendance</th>
+        <th rowspan="2" class="supp-blank-col"></th>
+        <th colspan="4" style="background:#e65100;">Egg Attendance</th>
+      </tr>
+      <tr>
+        ${milkHeaderCells}
+        ${eggHeaderCells}
+      </tr>`;
+
+    let tbodyHtml = '';
+    data.rows.forEach(r => {
+      const mCells = r.milkVals.map(v => `<td>${v !== '' ? v : ''}</td>`).join('');
+      const eCells = r.eggVals.map(v => `<td>${v !== '' ? v : ''}</td>`).join('');
+      tbodyHtml += `
+        <tr>
+          <td style="font-weight:700;">${r.division}</td>
+          ${mCells}
+          <td class="supp-blank-col"></td>
+          ${eCells}
+        </tr>`;
+    });
+
+    const mTotalCells = data.milkTotalsPerSlot.map((tot, idx) => {
+      const hasCol = !!data.milkDates[idx];
+      return `<td style="background:#e1f5fe; color:#01579b;">${hasCol ? tot : ''}</td>`;
+    }).join('');
+
+    const eTotalCells = data.eggTotalsPerSlot.map((tot, idx) => {
+      const hasCol = !!data.eggDates[idx];
+      return `<td style="background:#fff3e0; color:#bf360c;">${hasCol ? tot : ''}</td>`;
+    }).join('');
+
+    tbodyHtml += `
+      <tr style="font-weight:700; background:#d9efe9;">
+        <td>Total</td>
+        ${mTotalCells}
+        <td class="supp-blank-col"></td>
+        ${eTotalCells}
+      </tr>`;
+
+    setHtml('suppAttendanceHead', theadHtml);
+    setHtml('suppAttendanceBody', tbodyHtml);
+  }
+
+  function exportSupplementaryAttendanceExcel() {
+    const selectedMonth = document.getElementById('monthlySelectInput').value;
+    if (!selectedMonth) { alert('മാസം തിരഞ്ഞെടുക്കുക.'); return; }
+
+    const data = getSupplementaryAttendanceData(selectedMonth);
+    const groupHeaderRow = [
+      'Division',
+      'Milk Attendance', '', '', '', '', '', '', '',
+      '',
+      'Egg Attendance', '', '', ''
+    ];
+
+    const dateHeaderRow = [''];
+    for (let i = 0; i < 8; i++) {
+      dateHeaderRow.push(data.milkDates[i] ? formatDayMonthShort(data.milkDates[i]) : '');
+    }
+    dateHeaderRow.push('');
+    for (let j = 0; j < 4; j++) {
+      dateHeaderRow.push(data.eggDates[j] ? formatDayMonthShort(data.eggDates[j]) : '');
+    }
+
+    const bodyRows = data.rows.map(r => [
+      r.division,
+      ...r.milkVals.map(v => v !== '' ? Number(v) : ''),
+      '',
+      ...r.eggVals.map(v => v !== '' ? Number(v) : '')
+    ]);
+
+    const totalRow = [
+      'Total',
+      ...data.milkTotalsPerSlot.map((tot, idx) => data.milkDates[idx] ? Number(tot) : ''),
+      '',
+      ...data.eggTotalsPerSlot.map((tot, idx) => data.eggDates[idx] ? Number(tot) : '')
+    ];
+
+    const wsData = [
+      [`SUPPLEMENTARY ATTENDANCE - MILK & EGG (${selectedMonth})`],
+      [],
+      groupHeaderRow,
+      dateHeaderRow,
+      ...bodyRows,
+      totalRow
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!merges'] = [
+      { s: { r: 2, c: 0 }, e: { r: 3, c: 0 } },
+      { s: { r: 2, c: 1 }, e: { r: 2, c: 8 } },
+      { s: { r: 2, c: 10 }, e: { r: 2, c: 13 } }
+    ];
+    ws['!cols'] = [
+      { wch: 12 },
+      { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 },
+      { wch: 4 },
+      { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Supplementary_Att');
+    XLSX.writeFile(wb, `Supplementary_Attendance_${selectedMonth}.xlsx`);
   }
 
   function recalcMonthlyAllowedAmounts() {
@@ -2266,6 +2522,20 @@
 
   function initYearlyAbstractPage(activeDate) {
     if (!isAdminUser()) return;
+    if (appData && appData.yearlyAbstractData) {
+      const remote = appData.yearlyAbstractData;
+      const local = loadAbstractLocalStore();
+      const merged = {
+        creditStatus: { ...local.creditStatus, ...(remote.creditStatus || {}) },
+        creditManualMonths: { ...local.creditManualMonths, ...(remote.creditManualMonths || {}) },
+        oldBalances: { ...local.oldBalances, ...(remote.oldBalances || {}) },
+        manualMonths: { ...local.manualMonths, ...(remote.manualMonths || {}) },
+        otherAdjustments: Object.keys(remote.otherAdjustments || {}).length ? remote.otherAdjustments : local.otherAdjustments,
+        updatedRows: { ...local.updatedRows, ...(remote.updatedRows || {}) }
+      };
+      try { localStorage.setItem(ABSTRACT_STORAGE_KEY, JSON.stringify(merged)); } catch (e) {}
+    }
+
     const activeMonth = (activeDate || new Date().toISOString().slice(0, 10)).slice(0, 7);
     const absMonthEl = document.getElementById('absMonthSelect');
     if (absMonthEl && !absMonthEl.value) absMonthEl.value = activeMonth;
@@ -3351,7 +3621,7 @@
     }
   }
 
-  // FULL APP CSV BACKUP & RESTORE (INCLUDING YEARLY ABSTRACT DATA & UPDATED STATUS)
+  // FULL APP CSV BACKUP & RESTORE
   function escapeCsvCell(val) {
     const str = (val === null || val === undefined) ? '' : String(val);
     if (/[",\r\n]/.test(str)) {
@@ -3399,7 +3669,6 @@
       rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), toNum(a.quantity), toNum(a.rate), st, '']);
     });
 
-    // YEARLY ABSTRACT DATA IN BACKUP
     const absStore = loadAbstractLocalStore();
     Object.entries(absStore.creditStatus || {}).forEach(([ym, stObj]) => {
       rows.push([
