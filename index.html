@@ -124,7 +124,7 @@
     input[readonly] { background: #f8fafc; font-weight: 700; color: var(--primary-dark); }
     .input-error-border {
       border: 2px solid #dc2626 !important;
-      background: #fef2f2 !important;
+      background: #fef2e2 !important;
       color: #b91c1c !important;
       font-weight: 700;
     }
@@ -188,11 +188,37 @@
       color: #1e293b;
       cursor: pointer;
       margin: 1px;
+      font-family: inherit;
     }
     .btn-icon:disabled { opacity: 0.35; cursor: not-allowed; }
     .btn-icon.edit { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
     .btn-icon.del { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
     .btn-icon.transfer { background: #dcfce7; color: #166534; border-color: #bbf7d0; font-weight: 600; }
+    .btn-updated-toggle {
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      margin: 1px;
+      transition: all 0.15s ease;
+    }
+    .btn-updated-toggle.is-updated {
+      background: #16a34a;
+      color: #ffffff;
+      border: 1.5px solid #15803d;
+      box-shadow: 0 1px 2px rgba(22, 163, 74, 0.25);
+    }
+    .btn-updated-toggle.not-updated {
+      background: #f8fafc;
+      color: #475569;
+      border: 1.5px solid #cbd5e1;
+    }
+    .btn-updated-toggle.not-updated:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
     .status-badge-paid {
       display: inline-block;
       background: #dcfce7;
@@ -212,6 +238,25 @@
       border-radius: 12px;
       font-size: 0.76rem;
       font-weight: 700;
+    }
+    .credit-select {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 8px;
+      width: auto;
+      min-width: 145px;
+      cursor: pointer;
+    }
+    .credit-select.is-credited {
+      background: #dcfce7;
+      color: #166534;
+      border: 1.5px solid #22c55e;
+    }
+    .credit-select.is-not-credited {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1.5px solid #ef4444;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -249,6 +294,8 @@
       justify-content: space-between;
       align-items: center;
       font-size: 1.05rem;
+      flex-wrap: wrap;
+      gap: 10px;
     }
     .grand-total-box strong { font-size: 1.35rem; color: #fde047; }
     .section-box {
@@ -317,7 +364,7 @@
 <div id="loginSection" class="container" style="max-width:440px; margin-top:40px;">
   <div class="card">
     <div class="card-title" style="justify-content:center; font-size:1.15rem;">🍛 Noonmeal Management System</div>
-     <div class="card-title" style="justify-content:center; font-size:0.91rem;"> 18027 - GHSS PANDIKKAD</div>
+    <div class="card-title" style="justify-content:center; font-size:0.91rem;">18027 - GHSS PANDIKKAD</div>
     <div class="login-tabs">
       <button type="button" id="tabGuest" class="login-tab active" onclick="setLoginMode('Guest')">Teacher Login</button>
       <button type="button" id="tabAdmin" class="login-tab" onclick="setLoginMode('Admin')">Admin Login</button>
@@ -354,6 +401,7 @@
       <button type="button" id="monthlyNavPill" class="nav-pill hidden" onclick="showView('monthlyAttendanceView', this)">📅 Monthly Attendance</button>
       <button type="button" id="expenditureNavPill" class="nav-pill hidden" onclick="showView('expenditureView', this)">💰 Expenditure</button>
       <button type="button" id="actualExpenseNavPill" class="nav-pill hidden" onclick="showView('actualExpenseView', this)">🧾 Actual Expense</button>
+      <button type="button" id="yearlyAbstractNavPill" class="nav-pill hidden" onclick="showView('yearlyAbstractView', this)">📑 Yearly Abstract</button>
     </div>
 
     <!-- VIEW 1: DAILY ENTRY -->
@@ -529,7 +577,7 @@
         <div class="section-box" style="background:#f0fdf4; border-color:#bbf7d0;">
           <h4>💾 Complete App Backup & Restore (CSV)</h4>
           <p style="font-size:0.82rem; color:#475569; margin-bottom:10px;">
-            ആപ്പിലെ എല്ലാ പേജിലെയും (Class Strength, Daily Attendance, Final Strength, Rates, Expenditure, Actual Expense) മുഴുവൻ വിവരങ്ങളും CSV ആയി ഡൗൺലോഡ് ചെയ്യാനും, ആവശ്യമുള്ളപ്പോൾ തിരികെ അപ്‌ലോഡ് ചെയ്ത് റീസ്റ്റോർ ചെയ്യാനും സാധിക്കും.
+            ആപ്പിലെ എല്ലാ പേജിലെയും (Class Strength, Daily Attendance, Final Strength, Rates, Expenditure, Actual Expense, Yearly Abstract) മുഴുവൻ വിവരങ്ങളും CSV ആയി ഡൗൺലോഡ് ചെയ്യാനും, ആവശ്യമുള്ളപ്പോൾ തിരികെ അപ്‌ലോഡ് ചെയ്ത് റീസ്റ്റോർ ചെയ്യാനും സാധിക്കും.
           </p>
           <div class="grid-2" style="align-items:end;">
             <div>
@@ -758,7 +806,6 @@
             </div>
           </div>
 
-          <!-- QUANTITY & RATE FOR CHICKEN / EGG / MILK -->
           <div id="expQtyRateBox" class="qty-rate-box hidden">
             <span id="expQtyRateBadge" class="qty-rate-badge">Quantity × Rate Calculation</span>
             <div class="grid-2">
@@ -802,7 +849,7 @@
       </div>
     </div>
 
-    <!-- VIEW 7: ACTUAL EXPENSE (PAID / UNPAID ONLY IN TOP LIST & SUMMARY BOXES) -->
+    <!-- VIEW 7: ACTUAL EXPENSE -->
     <div id="actualExpenseView" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -860,7 +907,6 @@
             </div>
           </div>
 
-          <!-- QUANTITY & RATE FOR CHICKEN / EGG / MILK -->
           <div id="actQtyRateBox" class="qty-rate-box hidden">
             <span id="actQtyRateBadge" class="qty-rate-badge">Quantity × Rate Calculation</span>
             <div class="grid-2">
@@ -900,7 +946,6 @@
           </table>
         </div>
 
-        <!-- PAID & UNPAID SUMMARY BOXES RIGHT BELOW THE TOP LIST -->
         <div class="grid-2" style="margin-top:16px;">
           <div class="stat-box" style="background:#dcfce7; border:1.5px solid #22c55e;">
             <span style="color:#166534; font-weight:700; font-size:0.86rem;">✅ Paid Amount (Total)</span>
@@ -916,14 +961,207 @@
       </div>
     </div>
 
+    <!-- VIEW 8: YEARLY ABSTRACT -->
+    <div id="yearlyAbstractView" class="hidden">
+      <!-- SECTION 1: MONTHLY CREDIT STATUS (YEAR, MONTH, CATEGORY, TOTAL AMOUNT, CREDIT STATUS) -->
+      <div class="card">
+        <div class="card-title">
+          <span>📑 Monthly Credit Status (മാസാന്ത തുക & ക്രെഡിറ്റ് വിവരങ്ങൾ)</span>
+          <div class="export-bar">
+            <button type="button" class="btn btn-sm btn-pdf" onclick="exportAbstractTable1('pdf')">📄 Download PDF</button>
+            <button type="button" class="btn btn-sm btn-excel" onclick="exportAbstractTable1('excel')">📊 Download Excel</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="max-width:320px;">
+          <label for="absMonthSelect">മാസം തിരഞ്ഞെടുക്കുക (Select Month)</label>
+          <input type="month" id="absMonthSelect" onchange="onAbstractCreditMonthChange()">
+        </div>
+
+        <!-- MANUAL ENTRY BOX FOR MONTHLY CREDIT STATUS -->
+        <div class="section-box" style="background:#fffbeb; border-color:#fde68a;">
+          <h4 style="color:#92400e;">✍️ ഈ മാസത്തെ ഡാറ്റ ലഭ്യമല്ലെങ്കിൽ Manual ആയി തുക നൽകുക</h4>
+          <div class="grid-4">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absCreditManualExpInput">Total Expenditure (₹)</label>
+              <input type="number" id="absCreditManualExpInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absCreditManualMilkInput">Milk Monthly Allowed (₹)</label>
+              <input type="number" id="absCreditManualMilkInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absCreditManualEggInput">Egg Monthly Allowed (₹)</label>
+              <input type="number" id="absCreditManualEggInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" style="padding:10px 14px;" onclick="saveManualMonthlyCreditData()">Save</button>
+              <button type="button" id="absCreditClearManualBtn" class="btn btn-sm btn-outline hidden" style="padding:10px 12px;" onclick="clearManualMonthlyCreditData()">Clear</button>
+            </div>
+          </div>
+          <div id="absCreditManualHint" style="font-size:0.78rem; color:#78350f; margin-top:6px; font-weight:600;"></div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:10%;">Year</th>
+                <th style="width:14%;">Month</th>
+                <th style="text-align:left; padding-left:10px;">Category</th>
+                <th style="text-align:right; padding-right:10px; width:20%;">Total Amount (₹)</th>
+                <th style="width:22%;">Credit Status</th>
+              </tr>
+            </thead>
+            <tbody id="absMonthCategoryBody"></tbody>
+          </table>
+        </div>
+
+        <div class="grid-3" style="margin-top:16px;">
+          <div class="stat-box" style="background:#f8fafc; border:1.5px solid #cbd5e1;">
+            <span style="font-weight:700; font-size:0.84rem;">📊 Monthly Total Amount</span>
+            <strong style="color:var(--primary-dark); font-size:1.25rem;" id="absMonthGrandTotal">₹ 0.00</strong>
+          </div>
+          <div class="stat-box" style="background:#dcfce7; border:1.5px solid #22c55e;">
+            <span style="color:#166534; font-weight:700; font-size:0.84rem;">✅ Credited Amount (Total)</span>
+            <strong style="color:#15803d; font-size:1.3rem;" id="absMonthCreditedTotal">₹ 0.00</strong>
+          </div>
+          <div class="stat-box" style="background:#fee2e2; border:1.5px solid #ef4444;">
+            <span style="color:#991b1b; font-weight:700; font-size:0.84rem;">⏳ Not Credited Amount (Total)</span>
+            <strong style="color:#dc2626; font-size:1.3rem;" id="absMonthNotCreditedTotal">₹ 0.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: FINANCIAL YEAR ABSTRACT -->
+      <div class="card">
+        <div class="card-title">
+          <span>📆 Financial Year Abstract (സാമ്പത്തിക വർഷത്തെ കണക്ക്)</span>
+          <div class="export-bar">
+            <button type="button" class="btn btn-sm btn-pdf" onclick="exportAbstractTable2('pdf')">📄 Download PDF</button>
+            <button type="button" class="btn btn-sm btn-excel" onclick="exportAbstractTable2('excel')">📊 Download Excel</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:end; margin-bottom:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="absFinYearSelect">സാമ്പത്തിക വർഷം (Financial Year)</label>
+            <select id="absFinYearSelect" onchange="onFinancialYearChange()"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="absOldBalanceInput">Old Balance (മുൻവർഷത്തെ ബാക്കി തുക ₹)</label>
+            <input type="number" id="absOldBalanceInput" step="0.01" placeholder="0.00" oninput="onOldBalanceChange()">
+          </div>
+        </div>
+
+        <!-- MANUAL ENTRY BOX FOR MONTHS WITHOUT DATA -->
+        <div class="section-box" style="background:#fffbeb; border-color:#fde68a;">
+          <h4 style="color:#92400e;">✍️ ഡാറ്റ ലഭ്യമല്ലാത്ത മാസത്തേക്ക് Manual ആയി തുക നൽകുക</h4>
+          <div class="grid-4">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absManualMonthSelect">മാസം തിരഞ്ഞെടുക്കുക</label>
+              <select id="absManualMonthSelect" onchange="onManualAbstractMonthSelect()"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absManualExpInput">Expenditure (₹)</label>
+              <input type="number" id="absManualExpInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absManualActInput">Actual Expense (₹)</label>
+              <input type="number" id="absManualActInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" style="padding:10px 14px;" onclick="saveManualAbstractMonth()">Save</button>
+              <button type="button" id="absClearManualBtn" class="btn btn-sm btn-outline hidden" style="padding:10px 12px;" onclick="clearManualAbstractMonth()">Clear</button>
+            </div>
+          </div>
+          <div id="absManualMonthHint" style="font-size:0.78rem; color:#78350f; margin-top:6px; font-weight:600;"></div>
+        </div>
+
+        <!-- OTHER INCOME & OTHER EXPENSE BOX -->
+        <div class="section-box" style="background:#f0f9ff; border-color:#bae6fd;">
+          <h4 style="color:#0369a1;" id="absOtherAdjHeading">➕➖ Other Income / Other Expense ചേർക്കുക</h4>
+          <input type="hidden" id="absOtherEditId" value="">
+          <div class="grid-4">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absOtherTypeSelect">Type (ഇനം)</label>
+              <select id="absOtherTypeSelect">
+                <option value="Other Income">Other Income (+)</option>
+                <option value="Other Expense">Other Expense (-)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absOtherDescInput">വിവരണം (Details / Description)</label>
+              <input type="text" id="absOtherDescInput" placeholder="ഉദാ: Bank Interest / Bank Charge">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="absOtherAmtInput">Amount (₹)</label>
+              <input type="number" id="absOtherAmtInput" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="absOtherSaveBtn" class="btn btn-sm" style="padding:10px 14px;" onclick="saveOtherAdjustment()">Add Entry</button>
+              <button type="button" id="absOtherCancelBtn" class="btn btn-sm btn-outline hidden" style="padding:10px 12px;" onclick="resetOtherAdjustmentForm()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:9%;">Year</th>
+                <th style="text-align:left; padding-left:10px; width:26%;">Month / Particulars</th>
+                <th style="text-align:right; padding-right:10px; width:16%;">Expenditure (₹)</th>
+                <th style="text-align:right; padding-right:10px; width:16%;">Actual Expense (₹)</th>
+                <th style="text-align:right; padding-right:10px; width:16%;">Balance (₹)</th>
+                <th style="width:17%;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="absYearlyTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="grand-total-box">
+          <div>
+            <span>Total Balance (<span id="absFooterFyLabel"></span>): </span>
+            <strong id="absYearlyTotalBalance">₹ 0.00</strong>
+          </div>
+          <div style="background:rgba(255,255,255,0.14); padding:8px 14px; border-radius:8px; border:1px solid rgba(255,255,255,0.28);">
+            <span style="font-size:0.95rem;">✅ Total Updated Amount: </span>
+            <strong id="absYearlyTotalUpdatedBalance" style="color:#86efac;">₹ 0.00</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyhJKhqCjiyKXN-8GaUkqbl9vgQ5PZ5Ncd2Tx1sb26vt13ialBPd27SS1Qy7h1ZSShp/exec";
   const STORAGE_KEY = "noonmeal_saved_session_v1";
+  const ABSTRACT_STORAGE_KEY = "noonmeal_yearly_abstract_v1";
   const STANDARD_ITEMS = ['Grocery', 'Vegetables', 'Chicken', 'Milk', 'Egg', 'Gas', 'Transportation', 'Loading & Unloading'];
   const QTY_RATE_ITEMS = ['Chicken', 'Egg', 'Milk'];
+  const MONTH_NAMES_MAP = {
+    '01': 'January', '02': 'February', '03': 'March', '04': 'April',
+    '05': 'May', '06': 'June', '07': 'July', '08': 'August',
+    '09': 'September', '10': 'October', '11': 'November', '12': 'December'
+  };
+  const FY_MONTHS = [
+    { mNum: '04', name: 'April', yearOffset: 0 },
+    { mNum: '05', name: 'May', yearOffset: 0 },
+    { mNum: '06', name: 'June', yearOffset: 0 },
+    { mNum: '07', name: 'July', yearOffset: 0 },
+    { mNum: '08', name: 'August', yearOffset: 0 },
+    { mNum: '09', name: 'September', yearOffset: 0 },
+    { mNum: '10', name: 'October', yearOffset: 0 },
+    { mNum: '11', name: 'November', yearOffset: 0 },
+    { mNum: '12', name: 'December', yearOffset: 0 },
+    { mNum: '01', name: 'January', yearOffset: 1 },
+    { mNum: '02', name: 'February', yearOffset: 1 },
+    { mNum: '03', name: 'March', yearOffset: 1 }
+  ];
 
   let loginMode = 'Guest';
   let currentUser = null;
@@ -951,6 +1189,27 @@
     } catch (e) { return null; }
   }
   function clearUserSession() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
+
+  function loadAbstractLocalStore() {
+    try {
+      const raw = localStorage.getItem(ABSTRACT_STORAGE_KEY);
+      if (!raw) return { creditStatus: {}, creditManualMonths: {}, oldBalances: {}, manualMonths: {}, otherAdjustments: {}, updatedRows: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        creditStatus: parsed.creditStatus || {},
+        creditManualMonths: parsed.creditManualMonths || {},
+        oldBalances: parsed.oldBalances || {},
+        manualMonths: parsed.manualMonths || {},
+        otherAdjustments: parsed.otherAdjustments || {},
+        updatedRows: parsed.updatedRows || {}
+      };
+    } catch (e) {
+      return { creditStatus: {}, creditManualMonths: {}, oldBalances: {}, manualMonths: {}, otherAdjustments: {}, updatedRows: {} };
+    }
+  }
+  function saveAbstractLocalStore(store) {
+    try { localStorage.setItem(ABSTRACT_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
 
   function isTeacherEditCurrentlyLocked() {
     if (!appData || !appData.isEditDisabled) return false;
@@ -988,13 +1247,13 @@
     setText('userRoleDisplay', displayRole + ' | ' + (currentUser.mobile || ''));
 
     if (isAdminUser()) {
-      ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill',
+      ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill', 'yearlyAbstractNavPill',
        'adminDivisionUpdateCard', 'adminDivisionTableCard', 'adminTodaySummaryCard', 'adminFinalWaChecksGroup']
         .forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
       document.getElementById('guestDivisionListCard').classList.add('hidden');
       setText('finalWaShareBtn', '📲 തിരഞ്ഞെടുത്ത ക്ലാസ്സുകൾ WhatsApp-ൽ ഷെയർ ചെയ്യുക');
     } else {
-      ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill',
+      ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill', 'yearlyAbstractNavPill',
        'adminDivisionUpdateCard', 'adminDivisionTableCard', 'adminTodaySummaryCard', 'adminFinalWaChecksGroup']
         .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
       document.getElementById('guestDivisionListCard').classList.remove('hidden');
@@ -1313,6 +1572,7 @@
       if (!document.getElementById('expDateInput').value) setVal('expDateInput', activeDate);
       if (!document.getElementById('actMonthSelect').value) setVal('actMonthSelect', activeMonth);
       if (!document.getElementById('actDateInput').value) setVal('actDateInput', activeDate);
+      if (!document.getElementById('absMonthSelect').value) setVal('absMonthSelect', activeMonth);
 
       const rates = appData.allowedRates || {};
       setVal('rateStd5', rates.std5Rate !== '' && rates.std5Rate !== undefined ? rates.std5Rate : '');
@@ -1323,6 +1583,7 @@
       renderMonthlyAttendance();
       renderExpenseTable('expenditure');
       renderExpenseTable('actual');
+      initYearlyAbstractPage(activeDate);
     } else {
       renderGuestDivisionTable();
     }
@@ -1383,12 +1644,28 @@
     return { nm5B, nm5G, nm5T, nm6to8B, nm6to8G, nm6to8T, milkB, milkG, milkT, eggB, eggG, eggT };
   }
 
-  function getAllowedAmountForMonth(selectedMonth) {
+  function getMonthlyAllowedBreakdownForMonth(selectedMonth) {
     const s = computeMonthlyTotalsForMonth(selectedMonth);
-    return (s.nm5T * toNum(document.getElementById('rateStd5').value)) +
-           (s.nm6to8T * toNum(document.getElementById('rateStd6to8').value)) +
-           (s.milkT * toNum(document.getElementById('rateMilk').value)) +
-           (s.eggT * toNum(document.getElementById('rateEgg').value));
+    const r5 = toNum(document.getElementById('rateStd5').value);
+    const r68 = toNum(document.getElementById('rateStd6to8').value);
+    const rM = toNum(document.getElementById('rateMilk').value);
+    const rE = toNum(document.getElementById('rateEgg').value);
+    const std5Allowed = s.nm5T * r5;
+    const std6to8Allowed = s.nm6to8T * r68;
+    const milkAllowed = s.milkT * rM;
+    const eggAllowed = s.eggT * rE;
+    return {
+      std5Allowed,
+      std6to8Allowed,
+      nmAllowed: std5Allowed + std6to8Allowed,
+      milkAllowed,
+      eggAllowed,
+      grandAllowed: std5Allowed + std6to8Allowed + milkAllowed + eggAllowed
+    };
+  }
+
+  function getAllowedAmountForMonth(selectedMonth) {
+    return getMonthlyAllowedBreakdownForMonth(selectedMonth).grandAllowed;
   }
 
   function renderMonthlyAttendance() {
@@ -1700,7 +1977,6 @@
     return Array.from(groupsMap.values());
   }
 
-  // BOTTOM ITEM-WISE SEPARATE TABLES IN ACTUAL EXPENSE (WITHOUT PAID / UNPAID COLUMN)
   function renderActualItemWiseTables(entries) {
     if (!entries || entries.length === 0) {
       setHtml('actCategoryBreakdownContainer', '');
@@ -1941,6 +2217,825 @@
     }
 
     renderCategoryBreakdowns(expenseType, entries);
+  }
+
+  // =========================================================
+  // VIEW 8: YEARLY ABSTRACT (MONTHLY CREDIT STATUS & FY ABSTRACT)
+  // =========================================================
+  function getFinancialYearForMonth(ym) {
+    if (!ym || !ym.includes('-')) {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth() + 1;
+      const startY = m >= 4 ? y : y - 1;
+      return `${startY}-${startY + 1}`;
+    }
+    const [yStr, mStr] = ym.split('-');
+    const y = parseInt(yStr, 10), m = parseInt(mStr, 10);
+    const startY = m >= 4 ? y : y - 1;
+    return `${startY}-${startY + 1}`;
+  }
+
+  function populateFinancialYearDropdown(defaultFy) {
+    const fySel = document.getElementById('absFinYearSelect');
+    if (!fySel) return;
+    const fySet = new Set();
+    if (defaultFy) fySet.add(defaultFy);
+
+    const nowY = new Date().getFullYear();
+    for (let y = nowY - 3; y <= nowY + 2; y++) {
+      fySet.add(`${y}-${y + 1}`);
+    }
+    ((appData && appData.expenditures) || []).forEach(e => {
+      if (e.date) fySet.add(getFinancialYearForMonth(String(e.date).slice(0, 7)));
+    });
+    ((appData && appData.actualExpenses) || []).forEach(a => {
+      if (a.date) fySet.add(getFinancialYearForMonth(String(a.date).slice(0, 7)));
+    });
+
+    const sortedFys = Array.from(fySet).sort();
+    const prevVal = fySel.value;
+    fySel.innerHTML = '';
+    sortedFys.forEach(fy => {
+      const opt = document.createElement('option');
+      opt.value = fy;
+      opt.text = `${fy} (April ${fy.split('-')[0]} – March ${fy.split('-')[1]})`;
+      fySel.appendChild(opt);
+    });
+    fySel.value = (prevVal && fySet.has(prevVal)) ? prevVal : defaultFy;
+  }
+
+  function initYearlyAbstractPage(activeDate) {
+    if (!isAdminUser()) return;
+    const activeMonth = (activeDate || new Date().toISOString().slice(0, 10)).slice(0, 7);
+    const absMonthEl = document.getElementById('absMonthSelect');
+    if (absMonthEl && !absMonthEl.value) absMonthEl.value = activeMonth;
+
+    const defaultFy = getFinancialYearForMonth(absMonthEl.value || activeMonth);
+    populateFinancialYearDropdown(defaultFy);
+
+    const store = loadAbstractLocalStore();
+    const currentFy = document.getElementById('absFinYearSelect').value;
+    const savedOldBal = store.oldBalances[currentFy];
+    setVal('absOldBalanceInput', (savedOldBal !== undefined && savedOldBal !== '') ? savedOldBal : '');
+
+    syncCreditManualInputsForMonth(absMonthEl.value);
+    populateManualMonthSelector(currentFy);
+    renderMonthlyCreditAbstract();
+    renderFinancialYearAbstractTable();
+  }
+
+  function syncCreditManualInputsForMonth(selectedMonth) {
+    if (!selectedMonth) return;
+    const store = loadAbstractLocalStore();
+    const manualRec = (store.creditManualMonths || {})[selectedMonth];
+    const clearBtn = document.getElementById('absCreditClearManualBtn');
+
+    if (manualRec) {
+      setVal('absCreditManualExpInput', manualRec.expenditure !== undefined ? manualRec.expenditure : '');
+      setVal('absCreditManualMilkInput', manualRec.milkAllowed !== undefined ? manualRec.milkAllowed : '');
+      setVal('absCreditManualEggInput', manualRec.eggAllowed !== undefined ? manualRec.eggAllowed : '');
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      setText('absCreditManualHint', 'ഈ മാസത്തേക്ക് Manual തുക സേവ് ചെയ്തിട്ടുണ്ട്. മാറ്റം വരുത്താനോ Clear ചെയ്യാനോ സാധിക്കും.');
+    } else {
+      setVal('absCreditManualExpInput', '');
+      setVal('absCreditManualMilkInput', '');
+      setVal('absCreditManualEggInput', '');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      setText('absCreditManualHint', 'Expenditure, Monthly Attendance പേജുകളിൽ ഡാറ്റ ഉണ്ടെങ്കിൽ തനിയെ വരും; ഡാറ്റ ഇല്ലാത്ത മാസങ്ങളിൽ ഇവിടെ Manual തുക നൽകി Save ചെയ്യുക.');
+    }
+  }
+
+  function onAbstractCreditMonthChange() {
+    const selectedMonth = document.getElementById('absMonthSelect').value;
+    syncCreditManualInputsForMonth(selectedMonth);
+    renderMonthlyCreditAbstract();
+  }
+
+  function saveManualMonthlyCreditData() {
+    const selectedMonth = document.getElementById('absMonthSelect').value;
+    if (!selectedMonth) { alert('മാസം തിരഞ്ഞെടുക്കുക.'); return; }
+
+    const expStr = document.getElementById('absCreditManualExpInput').value;
+    const milkStr = document.getElementById('absCreditManualMilkInput').value;
+    const eggStr = document.getElementById('absCreditManualEggInput').value;
+
+    if (expStr === '' && milkStr === '' && eggStr === '') {
+      alert('ദയവായി ഏതെങ്കിലും ഒരു തുകയെങ്കിലും നൽകുക.');
+      return;
+    }
+
+    const store = loadAbstractLocalStore();
+    if (!store.creditManualMonths) store.creditManualMonths = {};
+    store.creditManualMonths[selectedMonth] = {
+      expenditure: expStr === '' ? '' : toNum(expStr),
+      milkAllowed: milkStr === '' ? '' : toNum(milkStr),
+      eggAllowed: eggStr === '' ? '' : toNum(eggStr)
+    };
+    saveAbstractLocalStore(store);
+    syncCreditManualInputsForMonth(selectedMonth);
+    renderMonthlyCreditAbstract();
+  }
+
+  function clearManualMonthlyCreditData() {
+    const selectedMonth = document.getElementById('absMonthSelect').value;
+    if (!selectedMonth) return;
+    const store = loadAbstractLocalStore();
+    if (store.creditManualMonths) {
+      delete store.creditManualMonths[selectedMonth];
+      saveAbstractLocalStore(store);
+    }
+    syncCreditManualInputsForMonth(selectedMonth);
+    renderMonthlyCreditAbstract();
+  }
+
+  function getMonthlyCreditAbstractData(selectedMonth) {
+    const [yrStr, moStr] = selectedMonth.split('-');
+    const yearLabel = yrStr || '';
+    const monthLabel = MONTH_NAMES_MAP[moStr] || moStr || '';
+
+    const entries = getSortedMonthExpenseEntries('expenditure', selectedMonth);
+    let autoOtherExpTotal = 0;
+    entries.forEach(item => {
+      const name = String(item.item || '').trim().toLowerCase();
+      if (name !== 'milk' && name !== 'egg') {
+        autoOtherExpTotal += toNum(item.amount);
+      }
+    });
+
+    const allowedBreakdown = getMonthlyAllowedBreakdownForMonth(selectedMonth);
+    const autoMilkAllowed = allowedBreakdown.milkAllowed;
+    const autoEggAllowed = allowedBreakdown.eggAllowed;
+
+    const store = loadAbstractLocalStore();
+    const manualRec = (store.creditManualMonths || {})[selectedMonth] || null;
+
+    const finalExpAmt = (manualRec && manualRec.expenditure !== '' && manualRec.expenditure !== undefined)
+      ? toNum(manualRec.expenditure)
+      : autoOtherExpTotal;
+    const isManualExp = !!(manualRec && manualRec.expenditure !== '' && manualRec.expenditure !== undefined);
+
+    const finalMilkAmt = (manualRec && manualRec.milkAllowed !== '' && manualRec.milkAllowed !== undefined)
+      ? toNum(manualRec.milkAllowed)
+      : autoMilkAllowed;
+    const isManualMilk = !!(manualRec && manualRec.milkAllowed !== '' && manualRec.milkAllowed !== undefined);
+
+    const finalEggAmt = (manualRec && manualRec.eggAllowed !== '' && manualRec.eggAllowed !== undefined)
+      ? toNum(manualRec.eggAllowed)
+      : autoEggAllowed;
+    const isManualEgg = !!(manualRec && manualRec.eggAllowed !== '' && manualRec.eggAllowed !== undefined);
+
+    const monthStatuses = store.creditStatus[selectedMonth] || {
+      expenditure: 'Not Credited',
+      milk: 'Not Credited',
+      egg: 'Not Credited'
+    };
+
+    const rows = [
+      {
+        key: 'expenditure',
+        year: yearLabel,
+        month: monthLabel,
+        label: 'Total Expenditure (Noonmeal & Other Items)',
+        isManual: isManualExp,
+        amount: finalExpAmt,
+        status: monthStatuses.expenditure === 'Credited' ? 'Credited' : 'Not Credited',
+        color: '#006b5e',
+        bg: '#f8fafc'
+      },
+      {
+        key: 'milk',
+        year: yearLabel,
+        month: monthLabel,
+        label: 'Milk Monthly Allowed Amount',
+        isManual: isManualMilk,
+        amount: finalMilkAmt,
+        status: monthStatuses.milk === 'Credited' ? 'Credited' : 'Not Credited',
+        color: '#0277bd',
+        bg: '#f0f9ff'
+      },
+      {
+        key: 'egg',
+        year: yearLabel,
+        month: monthLabel,
+        label: 'Egg Monthly Allowed Amount',
+        isManual: isManualEgg,
+        amount: finalEggAmt,
+        status: monthStatuses.egg === 'Credited' ? 'Credited' : 'Not Credited',
+        color: '#e65100',
+        bg: '#fffaf0'
+      }
+    ];
+
+    const totalAll = rows.reduce((s, r) => s + r.amount, 0);
+    const totalCredited = rows.filter(r => r.status === 'Credited').reduce((s, r) => s + r.amount, 0);
+    const totalNotCredited = rows.filter(r => r.status !== 'Credited').reduce((s, r) => s + r.amount, 0);
+
+    return { selectedMonth, yearLabel, monthLabel, rows, totalAll, totalCredited, totalNotCredited };
+  }
+
+  function renderMonthlyCreditAbstract() {
+    if (!isAdminUser() || !appData) return;
+    const selectedMonth = document.getElementById('absMonthSelect').value;
+    if (!selectedMonth) return;
+
+    const data = getMonthlyCreditAbstractData(selectedMonth);
+    let html = '';
+
+    data.rows.forEach(r => {
+      const selectClass = r.status === 'Credited' ? 'credit-select is-credited' : 'credit-select is-not-credited';
+      const manualBadge = r.isManual
+        ? '<span style="font-size:0.72rem; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; margin-left:6px;">Manual</span>'
+        : '';
+      html += `
+        <tr style="background:${r.bg};">
+          <td style="font-weight:600;">${r.year}</td>
+          <td style="font-weight:600;">${r.month}</td>
+          <td style="text-align:left; padding-left:10px; font-weight:700; color:${r.color};">${r.label}${manualBadge}</td>
+          <td class="amount-cell" style="padding-right:10px; font-size:0.96rem;">${formatCurrency(r.amount)}</td>
+          <td>
+            <select class="${selectClass}" onchange="onAbstractCreditStatusChange('${selectedMonth}', '${r.key}', this.value)">
+              <option value="Credited" ${r.status === 'Credited' ? 'selected' : ''}>✅ Credited</option>
+              <option value="Not Credited" ${r.status === 'Not Credited' ? 'selected' : ''}>⏳ Not Credited</option>
+            </select>
+          </td>
+        </tr>`;
+    });
+
+    html += `
+      <tr style="background:#d9efe9; font-weight:700; font-size:0.95rem;">
+        <td colspan="3" style="text-align:right; padding-right:10px;">Grand Total</td>
+        <td class="amount-cell" style="padding-right:10px; color:var(--primary-dark);">${formatCurrency(data.totalAll)}</td>
+        <td></td>
+      </tr>`;
+
+    setHtml('absMonthCategoryBody', html);
+    setText('absMonthGrandTotal', formatCurrency(data.totalAll));
+    setText('absMonthCreditedTotal', formatCurrency(data.totalCredited));
+    setText('absMonthNotCreditedTotal', formatCurrency(data.totalNotCredited));
+  }
+
+  function onAbstractCreditStatusChange(monthStr, categoryKey, newStatus) {
+    const store = loadAbstractLocalStore();
+    if (!store.creditStatus[monthStr]) {
+      store.creditStatus[monthStr] = { expenditure: 'Not Credited', milk: 'Not Credited', egg: 'Not Credited' };
+    }
+    store.creditStatus[monthStr][categoryKey] = newStatus;
+    saveAbstractLocalStore(store);
+    renderMonthlyCreditAbstract();
+  }
+
+  function onFinancialYearChange() {
+    const fy = document.getElementById('absFinYearSelect').value;
+    const store = loadAbstractLocalStore();
+    const savedOldBal = store.oldBalances[fy];
+    setVal('absOldBalanceInput', (savedOldBal !== undefined && savedOldBal !== '') ? savedOldBal : '');
+    resetOtherAdjustmentForm();
+    populateManualMonthSelector(fy);
+    renderFinancialYearAbstractTable();
+  }
+
+  function onOldBalanceChange() {
+    const fy = document.getElementById('absFinYearSelect').value;
+    const rawVal = document.getElementById('absOldBalanceInput').value;
+    const store = loadAbstractLocalStore();
+    store.oldBalances[fy] = rawVal === '' ? '' : toNum(rawVal);
+    saveAbstractLocalStore(store);
+    renderFinancialYearAbstractTable();
+  }
+
+  function toggleAbstractRowUpdated(fy, rowKey) {
+    const store = loadAbstractLocalStore();
+    if (!store.updatedRows) store.updatedRows = {};
+    if (!store.updatedRows[fy]) store.updatedRows[fy] = {};
+    store.updatedRows[fy][rowKey] = !store.updatedRows[fy][rowKey];
+    saveAbstractLocalStore(store);
+    renderFinancialYearAbstractTable();
+  }
+
+  function getMonthAutoTotals(ym) {
+    const expEntries = getSortedMonthExpenseEntries('expenditure', ym);
+    const actEntries = getSortedMonthExpenseEntries('actual', ym);
+    const expTotal = expEntries.reduce((sum, x) => sum + toNum(x.amount), 0);
+    const actTotal = actEntries.reduce((sum, x) => sum + toNum(x.amount), 0);
+    const hasData = expEntries.length > 0 || actEntries.length > 0;
+    return { expTotal, actTotal, hasData };
+  }
+
+  function populateManualMonthSelector(fy) {
+    const sel = document.getElementById('absManualMonthSelect');
+    if (!sel || !fy) return;
+    const startYear = parseInt(fy.split('-')[0], 10);
+    const prev = sel.value;
+    sel.innerHTML = '';
+    FY_MONTHS.forEach(m => {
+      const yr = startYear + m.yearOffset;
+      const ym = `${yr}-${m.mNum}`;
+      const auto = getMonthAutoTotals(ym);
+      const opt = document.createElement('option');
+      opt.value = ym;
+      opt.text = `${m.name} ${yr}${auto.hasData ? ' (Auto Data)' : ' (No Data)'}`;
+      sel.appendChild(opt);
+    });
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+      sel.value = prev;
+    }
+    onManualAbstractMonthSelect();
+  }
+
+  function onManualAbstractMonthSelect() {
+    const ym = document.getElementById('absManualMonthSelect').value;
+    if (!ym) return;
+    const store = loadAbstractLocalStore();
+    const manualRec = store.manualMonths[ym];
+    const auto = getMonthAutoTotals(ym);
+    const clearBtn = document.getElementById('absClearManualBtn');
+
+    if (manualRec) {
+      setVal('absManualExpInput', manualRec.expenditure);
+      setVal('absManualActInput', manualRec.actualExpense);
+      clearBtn.classList.remove('hidden');
+      setText('absManualMonthHint', 'ഈ മാസത്തേക്ക് Manual തുക സേവ് ചെയ്തിട്ടുണ്ട്. മാറ്റം വരുത്താനോ Clear ചെയ്യാനോ സാധിക്കും.');
+    } else {
+      setVal('absManualExpInput', '');
+      setVal('absManualActInput', '');
+      clearBtn.classList.add('hidden');
+      setText('absManualMonthHint', auto.hasData
+        ? `ഈ മാസത്തിൽ Expenditure (₹${auto.expTotal.toFixed(2)}), Actual Expense (₹${auto.actTotal.toFixed(2)}) ഡാറ്റ ലഭ്യമാണ്. ആവശ്യമെങ്കിൽ Manual തുക നൽകി Override ചെയ്യാം.`
+        : 'ഈ മാസത്തിൽ മുൻ പേജുകളിൽ ഡാറ്റ ലഭ്യമല്ല. മുകളിലെ ബോക്സിൽ Expenditure, Actual Expense തുകകൾ ടൈപ്പ് ചെയ്ത് Save ചെയ്യുക.');
+    }
+  }
+
+  function saveManualAbstractMonth() {
+    const ym = document.getElementById('absManualMonthSelect').value;
+    if (!ym) return;
+    const expStr = document.getElementById('absManualExpInput').value;
+    const actStr = document.getElementById('absManualActInput').value;
+    if (expStr === '' && actStr === '') {
+      alert('ദയവായി Expenditure അല്ലെങ്കിൽ Actual Expense തുക നൽകുക.');
+      return;
+    }
+    const store = loadAbstractLocalStore();
+    store.manualMonths[ym] = {
+      expenditure: toNum(expStr),
+      actualExpense: toNum(actStr)
+    };
+    saveAbstractLocalStore(store);
+    onManualAbstractMonthSelect();
+    renderFinancialYearAbstractTable();
+  }
+
+  function clearManualAbstractMonth() {
+    const ym = document.getElementById('absManualMonthSelect').value;
+    if (!ym) return;
+    const store = loadAbstractLocalStore();
+    delete store.manualMonths[ym];
+    saveAbstractLocalStore(store);
+    onManualAbstractMonthSelect();
+    renderFinancialYearAbstractTable();
+  }
+
+  function selectMonthForManualFromRow(ym) {
+    setVal('absManualMonthSelect', ym);
+    onManualAbstractMonthSelect();
+    document.getElementById('absManualExpInput').focus();
+  }
+
+  // OTHER INCOME & OTHER EXPENSE FOR FINANCIAL YEAR ABSTRACT
+  function saveOtherAdjustment() {
+    const fy = document.getElementById('absFinYearSelect').value;
+    if (!fy) return;
+    const editId = document.getElementById('absOtherEditId').value;
+    const adjType = document.getElementById('absOtherTypeSelect').value;
+    const desc = document.getElementById('absOtherDescInput').value.trim();
+    const amt = toNum(document.getElementById('absOtherAmtInput').value);
+
+    if (!desc) {
+      alert('ദയവായി വിവരണം (Details) നൽകുക.');
+      return;
+    }
+    if (amt <= 0) {
+      alert('ദയവായി ശരിയായ തുക നൽകുക.');
+      return;
+    }
+
+    const store = loadAbstractLocalStore();
+    if (!Array.isArray(store.otherAdjustments[fy])) {
+      store.otherAdjustments[fy] = [];
+    }
+
+    if (editId) {
+      const idx = store.otherAdjustments[fy].findIndex(item => String(item.id) === String(editId));
+      if (idx !== -1) {
+        store.otherAdjustments[fy][idx] = {
+          id: editId,
+          type: adjType,
+          description: desc,
+          amount: amt
+        };
+      }
+    } else {
+      store.otherAdjustments[fy].push({
+        id: 'adj_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        type: adjType,
+        description: desc,
+        amount: amt
+      });
+    }
+
+    saveAbstractLocalStore(store);
+    resetOtherAdjustmentForm();
+    renderFinancialYearAbstractTable();
+  }
+
+  function editOtherAdjustment(adjId) {
+    const fy = document.getElementById('absFinYearSelect').value;
+    const store = loadAbstractLocalStore();
+    const list = store.otherAdjustments[fy] || [];
+    const target = list.find(x => String(x.id) === String(adjId));
+    if (!target) return;
+
+    setVal('absOtherEditId', target.id);
+    setVal('absOtherTypeSelect', target.type);
+    setVal('absOtherDescInput', target.description);
+    setVal('absOtherAmtInput', target.amount);
+    setText('absOtherAdjHeading', '✏️ Other Income / Other Expense തിരുത്തുക');
+    setText('absOtherSaveBtn', 'Update');
+    document.getElementById('absOtherCancelBtn').classList.remove('hidden');
+    document.getElementById('absOtherDescInput').focus();
+  }
+
+  function deleteOtherAdjustment(adjId) {
+    if (!confirm('ഈ രേഖ ഡിലീറ്റ് ചെയ്യണോ?')) return;
+    const fy = document.getElementById('absFinYearSelect').value;
+    const store = loadAbstractLocalStore();
+    if (Array.isArray(store.otherAdjustments[fy])) {
+      store.otherAdjustments[fy] = store.otherAdjustments[fy].filter(x => String(x.id) !== String(adjId));
+      if (store.updatedRows && store.updatedRows[fy]) {
+        delete store.updatedRows[fy]['adj_' + adjId];
+      }
+      saveAbstractLocalStore(store);
+      renderFinancialYearAbstractTable();
+    }
+  }
+
+  function resetOtherAdjustmentForm() {
+    setVal('absOtherEditId', '');
+    setVal('absOtherTypeSelect', 'Other Income');
+    setVal('absOtherDescInput', '');
+    setVal('absOtherAmtInput', '');
+    setText('absOtherAdjHeading', '➕➖ Other Income / Other Expense ചേർക്കുക');
+    setText('absOtherSaveBtn', 'Add Entry');
+    document.getElementById('absOtherCancelBtn').classList.add('hidden');
+  }
+
+  function getFinancialYearRowsData(fy) {
+    const startYear = parseInt(fy.split('-')[0], 10);
+    const store = loadAbstractLocalStore();
+    const oldBalance = toNum(store.oldBalances[fy]);
+    const otherAdjustments = Array.isArray(store.otherAdjustments[fy]) ? store.otherAdjustments[fy] : [];
+    const fyUpdatedMap = (store.updatedRows && store.updatedRows[fy]) ? store.updatedRows[fy] : {};
+
+    let totalExp = 0;
+    let totalAct = 0;
+    let monthlyNetBalance = 0;
+    let totalUpdatedAmount = 0;
+
+    const isOldBalanceUpdated = !!fyUpdatedMap['old_balance'];
+    if (isOldBalanceUpdated) {
+      totalUpdatedAmount += oldBalance;
+    }
+
+    const rows = FY_MONTHS.map(m => {
+      const yr = startYear + m.yearOffset;
+      const ym = `${yr}-${m.mNum}`;
+      const auto = getMonthAutoTotals(ym);
+      const manual = store.manualMonths[ym];
+
+      let expVal = 0;
+      let actVal = 0;
+      let sourceType = 'empty';
+
+      if (manual) {
+        expVal = toNum(manual.expenditure);
+        actVal = toNum(manual.actualExpense);
+        sourceType = 'manual';
+      } else if (auto.hasData) {
+        expVal = auto.expTotal;
+        actVal = auto.actTotal;
+        sourceType = 'auto';
+      }
+
+      const balVal = expVal - actVal;
+      const rowKey = 'month_' + ym;
+      const isUpdated = !!fyUpdatedMap[rowKey];
+
+      totalExp += expVal;
+      totalAct += actVal;
+      monthlyNetBalance += balVal;
+      if (isUpdated) {
+        totalUpdatedAmount += balVal;
+      }
+
+      return {
+        rowKey,
+        year: yr,
+        monthName: m.name,
+        ym,
+        expVal,
+        actVal,
+        balVal,
+        sourceType,
+        isUpdated
+      };
+    });
+
+    let totalOtherIncome = 0;
+    let totalOtherExpense = 0;
+    const enrichedAdjustments = otherAdjustments.map(adj => {
+      const a = toNum(adj.amount);
+      const isIncome = adj.type !== 'Other Expense';
+      const signedVal = isIncome ? a : -a;
+      if (isIncome) totalOtherIncome += a;
+      else totalOtherExpense += a;
+
+      const rowKey = 'adj_' + adj.id;
+      const isUpdated = !!fyUpdatedMap[rowKey];
+      if (isUpdated) {
+        totalUpdatedAmount += signedVal;
+      }
+      return {
+        ...adj,
+        rowKey,
+        signedVal,
+        isUpdated
+      };
+    });
+
+    const grandTotalBalance = oldBalance + monthlyNetBalance + totalOtherIncome - totalOtherExpense;
+    return {
+      fy,
+      oldBalance,
+      isOldBalanceUpdated,
+      rows,
+      otherAdjustments: enrichedAdjustments,
+      totalOtherIncome,
+      totalOtherExpense,
+      totalExp,
+      totalAct,
+      monthlyNetBalance,
+      grandTotalBalance,
+      totalUpdatedAmount
+    };
+  }
+
+  function renderFinancialYearAbstractTable() {
+    if (!isAdminUser() || !appData) return;
+    const fy = document.getElementById('absFinYearSelect').value;
+    if (!fy) return;
+
+    const data = getFinancialYearRowsData(fy);
+    setText('absFooterFyLabel', fy);
+
+    const oldBtnClass = data.isOldBalanceUpdated ? 'btn-updated-toggle is-updated' : 'btn-updated-toggle not-updated';
+    const oldBtnLabel = data.isOldBalanceUpdated ? '✅ Updated' : 'Update';
+    const oldRowBg = data.isOldBalanceUpdated ? '#dcfce7' : '#fef3c7';
+
+    let html = `
+      <tr style="background:${oldRowBg}; font-weight:700;">
+        <td>${fy.split('-')[0]}</td>
+        <td style="text-align:left; padding-left:10px; color:#92400e;">Old Balance (Opening Balance)</td>
+        <td class="amount-cell" style="padding-right:10px;">-</td>
+        <td class="amount-cell" style="padding-right:10px;">-</td>
+        <td class="amount-cell" style="padding-right:10px; color:#92400e;">${formatCurrency(data.oldBalance)}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="${oldBtnClass}" onclick="toggleAbstractRowUpdated('${fy}', 'old_balance')">${oldBtnLabel}</button>
+        </td>
+      </tr>`;
+
+    data.rows.forEach(r => {
+      const isNoData = r.sourceType === 'empty';
+      const badgeHtml = r.sourceType === 'manual'
+        ? '<span style="font-size:0.72rem; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; margin-left:6px;">Manual</span>'
+        : '';
+
+      const enterBtn = isNoData
+        ? `<button type="button" class="btn-icon" style="font-size:0.72rem;" onclick="selectMonthForManualFromRow('${r.ym}')">+ Enter</button>`
+        : '';
+
+      const updBtnClass = r.isUpdated ? 'btn-updated-toggle is-updated' : 'btn-updated-toggle not-updated';
+      const updBtnLabel = r.isUpdated ? '✅ Updated' : 'Update';
+      const updBtnHtml = `<button type="button" class="${updBtnClass}" onclick="toggleAbstractRowUpdated('${fy}', '${r.rowKey}')">${updBtnLabel}</button>`;
+
+      const balColor = r.balVal < 0 ? '#dc2626' : '#15803d';
+      const rowStyle = r.isUpdated
+        ? 'background:#f0fdf4;'
+        : (isNoData ? 'color:#64748b;' : '');
+
+      html += `
+        <tr style="${rowStyle}">
+          <td>${r.year}</td>
+          <td style="text-align:left; padding-left:10px; font-weight:600;">${r.monthName}${badgeHtml}</td>
+          <td class="amount-cell" style="padding-right:10px;">${isNoData ? '₹ 0.00' : formatCurrency(r.expVal)}</td>
+          <td class="amount-cell" style="padding-right:10px;">${isNoData ? '₹ 0.00' : formatCurrency(r.actVal)}</td>
+          <td class="amount-cell" style="padding-right:10px; color:${balColor};">${formatCurrency(r.balVal)}</td>
+          <td style="white-space:nowrap;">${enterBtn} ${updBtnHtml}</td>
+        </tr>`;
+    });
+
+    html += `
+      <tr style="background:#e2e8f0; font-weight:700;">
+        <td colspan="2" style="text-align:right; padding-right:10px;">Sub Total (April – March)</td>
+        <td class="amount-cell" style="padding-right:10px;">${formatCurrency(data.totalExp)}</td>
+        <td class="amount-cell" style="padding-right:10px;">${formatCurrency(data.totalAct)}</td>
+        <td class="amount-cell" style="padding-right:10px;">${formatCurrency(data.monthlyNetBalance)}</td>
+        <td></td>
+      </tr>`;
+
+    data.otherAdjustments.forEach(adj => {
+      const isIncome = adj.type !== 'Other Expense';
+      const amt = toNum(adj.amount);
+      const rowBg = adj.isUpdated ? '#dcfce7' : (isIncome ? '#ecfdf5' : '#fef2f2');
+      const badgeStyle = isIncome
+        ? 'background:#dcfce7; color:#166534; border:1px solid #86efac;'
+        : 'background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;';
+      const signedAmtText = (isIncome ? '+ ' : '- ') + formatCurrency(amt);
+      const amtColor = isIncome ? '#15803d' : '#dc2626';
+
+      const updBtnClass = adj.isUpdated ? 'btn-updated-toggle is-updated' : 'btn-updated-toggle not-updated';
+      const updBtnLabel = adj.isUpdated ? '✅ Updated' : 'Update';
+
+      html += `
+        <tr style="background:${rowBg};">
+          <td>${fy}</td>
+          <td style="text-align:left; padding-left:10px;">
+            <span style="${badgeStyle} padding:2px 7px; border-radius:6px; font-size:0.74rem; font-weight:700; margin-right:6px;">${adj.type}</span>
+            <strong>${adj.description}</strong>
+          </td>
+          <td class="amount-cell" style="padding-right:10px;">-</td>
+          <td class="amount-cell" style="padding-right:10px;">-</td>
+          <td class="amount-cell" style="padding-right:10px; color:${amtColor};">${signedAmtText}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="${updBtnClass}" onclick="toggleAbstractRowUpdated('${fy}', '${adj.rowKey}')">${updBtnLabel}</button>
+            <button type="button" class="btn-icon edit" title="Edit" onclick="editOtherAdjustment('${adj.id}')">✏️</button>
+            <button type="button" class="btn-icon del" title="Delete" onclick="deleteOtherAdjustment('${adj.id}')">🗑️</button>
+          </td>
+        </tr>`;
+    });
+
+    html += `
+      <tr style="background:#d9efe9; font-weight:700; font-size:0.96rem;">
+        <td colspan="4" style="text-align:right; padding-right:10px; color:var(--primary-dark);">Total Balance (Old Balance + Yearly Balance + Other Income - Other Expense)</td>
+        <td class="amount-cell" style="padding-right:10px; color:${data.grandTotalBalance < 0 ? '#dc2626' : '#004d43'};">${formatCurrency(data.grandTotalBalance)}</td>
+        <td></td>
+      </tr>
+      <tr style="background:#dcfce7; font-weight:700; font-size:0.98rem; border-top:2px solid #16a34a;">
+        <td colspan="4" style="text-align:right; padding-right:10px; color:#15803d;">✅ Total Updated Amount (അപ്ഡേറ്റ് ചെയ്ത തുകകളുടെ ആകെ തുക)</td>
+        <td class="amount-cell" style="padding-right:10px; color:${data.totalUpdatedAmount < 0 ? '#dc2626' : '#15803d'};">${formatCurrency(data.totalUpdatedAmount)}</td>
+        <td></td>
+      </tr>`;
+
+    setHtml('absYearlyTableBody', html);
+    setText('absYearlyTotalBalance', formatCurrency(data.grandTotalBalance));
+    setText('absYearlyTotalUpdatedBalance', formatCurrency(data.totalUpdatedAmount));
+  }
+
+  // SEPARATE PDF & EXCEL EXPORTS FOR BOTH TABLES IN YEARLY ABSTRACT
+  function exportAbstractTable1(format) {
+    const selMonth = document.getElementById('absMonthSelect').value;
+    if (!selMonth) { alert('മാസം തിരഞ്ഞെടുക്കുക.'); return; }
+
+    const data = getMonthlyCreditAbstractData(selMonth);
+    const titleText = `MONTHLY CREDIT STATUS STATEMENT (${data.monthLabel} ${data.yearLabel})`;
+
+    if (format === 'excel') {
+      const wsData = [
+        [titleText],
+        [],
+        ['Year', 'Month', 'Category', 'Total Amount (Rs.)', 'Credit Status'],
+        ...data.rows.map(r => [r.year, r.month, r.label + (r.isManual ? ' (Manual)' : ''), Number(r.amount.toFixed(2)), r.status]),
+        [],
+        ['', '', 'Grand Total', Number(data.totalAll.toFixed(2)), ''],
+        ['', '', 'Credited Amount (Total)', Number(data.totalCredited.toFixed(2)), ''],
+        ['', '', 'Not Credited Amount (Total)', Number(data.totalNotCredited.toFixed(2)), '']
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 42 }, { wch: 20 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Monthly_Credit');
+      XLSX.writeFile(wb, `Monthly_Credit_Status_${selMonth}.xlsx`);
+    } else {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      doc.setFontSize(14);
+      doc.text(titleText, 14, 16);
+      doc.setFontSize(10);
+      doc.text(`Credited: Rs. ${data.totalCredited.toFixed(2)}  |  Not Credited: Rs. ${data.totalNotCredited.toFixed(2)}  |  Total: Rs. ${data.totalAll.toFixed(2)}`, 14, 23);
+
+      doc.autoTable({
+        startY: 28,
+        head: [['Year', 'Month', 'Category', 'Total Amount (Rs.)', 'Credit Status']],
+        body: [
+          ...data.rows.map(r => [r.year, r.month, r.label + (r.isManual ? ' (Manual)' : ''), r.amount.toFixed(2), r.status]),
+          ['', '', 'Grand Total', data.totalAll.toFixed(2), ''],
+          ['', '', 'Credited Amount (Total)', data.totalCredited.toFixed(2), ''],
+          ['', '', 'Not Credited Amount (Total)', data.totalNotCredited.toFixed(2), '']
+        ],
+        theme: 'grid',
+        headStyles: { fillColor: [0, 107, 94] },
+        columnStyles: {
+          0: { cellWidth: 18, halign: 'center' },
+          1: { cellWidth: 26, halign: 'center' },
+          2: { cellWidth: 74 },
+          3: { cellWidth: 34, halign: 'right' },
+          4: { cellWidth: 30, halign: 'center' }
+        }
+      });
+      doc.save(`Monthly_Credit_Status_${selMonth}.pdf`);
+    }
+  }
+
+  function exportAbstractTable2(format) {
+    const fy = document.getElementById('absFinYearSelect').value;
+    if (!fy) return;
+
+    const fyData = getFinancialYearRowsData(fy);
+    const titleText = `FINANCIAL YEAR ABSTRACT (${fy})`;
+
+    const adjRowsForExport = fyData.otherAdjustments.map(adj => {
+      const isInc = adj.type !== 'Other Expense';
+      const amt = toNum(adj.amount);
+      return {
+        year: fy,
+        label: `${adj.type}: ${adj.description}`,
+        signedVal: isInc ? amt : -amt,
+        signedStr: (isInc ? '+' : '-') + amt.toFixed(2),
+        statusStr: adj.isUpdated ? 'Updated' : '-'
+      };
+    });
+
+    if (format === 'excel') {
+      const wsData = [
+        [titleText],
+        [],
+        ['Year', 'Month / Particulars', 'Expenditure (Rs.)', 'Actual Expense (Rs.)', 'Balance (Rs.)', 'Status'],
+        [fy.split('-')[0], 'Old Balance (Opening Balance)', '', '', Number(fyData.oldBalance.toFixed(2)), fyData.isOldBalanceUpdated ? 'Updated' : '-'],
+        ...fyData.rows.map(r => [
+          r.year,
+          r.monthName + (r.sourceType === 'manual' ? ' (Manual)' : ''),
+          Number(r.expVal.toFixed(2)),
+          Number(r.actVal.toFixed(2)),
+          Number(r.balVal.toFixed(2)),
+          r.isUpdated ? 'Updated' : '-'
+        ]),
+        ['', 'Sub Total (April - March)', Number(fyData.totalExp.toFixed(2)), Number(fyData.totalAct.toFixed(2)), Number(fyData.monthlyNetBalance.toFixed(2)), ''],
+        ...adjRowsForExport.map(a => [a.year, a.label, '', '', Number(a.signedVal.toFixed(2)), a.statusStr]),
+        ['', 'Total Balance', '', '', Number(fyData.grandTotalBalance.toFixed(2)), ''],
+        ['', 'Total Updated Amount', '', '', Number(fyData.totalUpdatedAmount.toFixed(2)), '']
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      ws['!cols'] = [{ wch: 14 }, { wch: 42 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, ws, `FY_${fy}`);
+      XLSX.writeFile(wb, `Financial_Year_Abstract_${fy}.xlsx`);
+    } else {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      doc.setFontSize(14);
+      doc.text(titleText, 14, 16);
+      doc.setFontSize(9.5);
+      doc.text(`Old Balance: Rs. ${fyData.oldBalance.toFixed(2)}  |  Total Balance: Rs. ${fyData.grandTotalBalance.toFixed(2)}  |  Updated Total: Rs. ${fyData.totalUpdatedAmount.toFixed(2)}`, 14, 23);
+
+      doc.autoTable({
+        startY: 28,
+        head: [['Year', 'Month / Particulars', 'Expenditure', 'Actual Expense', 'Balance', 'Status']],
+        body: [
+          [fy.split('-')[0], 'Old Balance (Opening Balance)', '-', '-', fyData.oldBalance.toFixed(2), fyData.isOldBalanceUpdated ? 'Updated' : '-'],
+          ...fyData.rows.map(r => [
+            r.year,
+            r.monthName + (r.sourceType === 'manual' ? ' (Manual)' : ''),
+            r.expVal.toFixed(2),
+            r.actVal.toFixed(2),
+            r.balVal.toFixed(2),
+            r.isUpdated ? 'Updated' : '-'
+          ]),
+          ['', 'Sub Total (April - March)', fyData.totalExp.toFixed(2), fyData.totalAct.toFixed(2), fyData.monthlyNetBalance.toFixed(2), ''],
+          ...adjRowsForExport.map(a => [a.year, a.label, '-', '-', a.signedStr, a.statusStr]),
+          ['', 'Total Balance', '', '', fyData.grandTotalBalance.toFixed(2), ''],
+          ['', 'Total Updated Amount', '', '', fyData.totalUpdatedAmount.toFixed(2), '']
+        ],
+        theme: 'grid',
+        headStyles: { fillColor: [0, 107, 94] },
+        columnStyles: {
+          0: { cellWidth: 20 },
+          1: { cellWidth: 64 },
+          2: { cellWidth: 25, halign: 'right' },
+          3: { cellWidth: 27, halign: 'right' },
+          4: { cellWidth: 26, halign: 'right' },
+          5: { cellWidth: 20, halign: 'center' }
+        }
+      });
+      doc.save(`Financial_Year_Abstract_${fy}.pdf`);
+    }
   }
 
   async function copyActualToExpenditure(rowIndex) {
@@ -2256,7 +3351,7 @@
     }
   }
 
-  // FULL APP CSV BACKUP & RESTORE
+  // FULL APP CSV BACKUP & RESTORE (INCLUDING YEARLY ABSTRACT DATA & UPDATED STATUS)
   function escapeCsvCell(val) {
     const str = (val === null || val === undefined) ? '' : String(val);
     if (/[",\r\n]/.test(str)) {
@@ -2302,6 +3397,54 @@
     (appData.actualExpenses || []).forEach(a => {
       const st = extractPaymentStatusFromRecord(a);
       rows.push(['ACTUAL_EXPENSE', a.date || '', a.voucherNo || '', a.item || '', a.details || '', toNum(a.amount), toNum(a.sortOrder), toNum(a.quantity), toNum(a.rate), st, '']);
+    });
+
+    // YEARLY ABSTRACT DATA IN BACKUP
+    const absStore = loadAbstractLocalStore();
+    Object.entries(absStore.creditStatus || {}).forEach(([ym, stObj]) => {
+      rows.push([
+        'ABSTRACT_CREDIT_STATUS',
+        ym,
+        stObj.expenditure || 'Not Credited',
+        stObj.milk || 'Not Credited',
+        stObj.egg || 'Not Credited',
+        '', '', '', '', '', ''
+      ]);
+    });
+
+    Object.entries(absStore.creditManualMonths || {}).forEach(([ym, cmObj]) => {
+      rows.push([
+        'ABSTRACT_CREDIT_MANUAL_MONTH',
+        ym,
+        cmObj.expenditure !== '' && cmObj.expenditure !== undefined ? toNum(cmObj.expenditure) : '',
+        cmObj.milkAllowed !== '' && cmObj.milkAllowed !== undefined ? toNum(cmObj.milkAllowed) : '',
+        cmObj.eggAllowed !== '' && cmObj.eggAllowed !== undefined ? toNum(cmObj.eggAllowed) : '',
+        '', '', '', '', '', ''
+      ]);
+    });
+
+    Object.entries(absStore.oldBalances || {}).forEach(([fy, balVal]) => {
+      if (balVal !== '' && balVal !== undefined) {
+        rows.push(['ABSTRACT_OLD_BALANCE', fy, toNum(balVal), '', '', '', '', '', '', '', '']);
+      }
+    });
+
+    Object.entries(absStore.manualMonths || {}).forEach(([ym, mObj]) => {
+      rows.push(['ABSTRACT_MANUAL_MONTH', ym, toNum(mObj.expenditure), toNum(mObj.actualExpense), '', '', '', '', '', '', '']);
+    });
+
+    Object.entries(absStore.otherAdjustments || {}).forEach(([fy, adjList]) => {
+      (adjList || []).forEach(adj => {
+        rows.push(['ABSTRACT_OTHER_ADJUSTMENT', fy, adj.id || '', adj.type || 'Other Income', adj.description || '', toNum(adj.amount), '', '', '', '', '']);
+      });
+    });
+
+    Object.entries(absStore.updatedRows || {}).forEach(([fy, rowMap]) => {
+      Object.entries(rowMap || {}).forEach(([rKey, isUpd]) => {
+        if (isUpd) {
+          rows.push(['ABSTRACT_UPDATED_ROW', fy, rKey, '1', '', '', '', '', '', '', '']);
+        }
+      });
     });
 
     const csvContent = '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
@@ -2387,6 +3530,9 @@
           actualExpenses: []
         };
 
+        const restoredAbstract = loadAbstractLocalStore();
+        let hasAbstractRows = false;
+
         rows.forEach((cols, idx) => {
           if (idx === 0 || !cols[0]) return;
           const sec = String(cols[0]).trim();
@@ -2460,13 +3606,79 @@
               rate: toNum(cols[8]),
               paymentStatus: st
             });
+          } else if (sec === 'ABSTRACT_CREDIT_STATUS') {
+            hasAbstractRows = true;
+            const ym = cols[1] || '';
+            if (ym) {
+              restoredAbstract.creditStatus[ym] = {
+                expenditure: cols[2] || 'Not Credited',
+                milk: cols[3] || 'Not Credited',
+                egg: cols[4] || 'Not Credited'
+              };
+            }
+          } else if (sec === 'ABSTRACT_CREDIT_MANUAL_MONTH') {
+            hasAbstractRows = true;
+            const ym = cols[1] || '';
+            if (ym) {
+              if (!restoredAbstract.creditManualMonths) restoredAbstract.creditManualMonths = {};
+              restoredAbstract.creditManualMonths[ym] = {
+                expenditure: cols[2] !== '' && cols[2] !== undefined ? toNum(cols[2]) : '',
+                milkAllowed: cols[3] !== '' && cols[3] !== undefined ? toNum(cols[3]) : '',
+                eggAllowed: cols[4] !== '' && cols[4] !== undefined ? toNum(cols[4]) : ''
+              };
+            }
+          } else if (sec === 'ABSTRACT_OLD_BALANCE') {
+            hasAbstractRows = true;
+            const fy = cols[1] || '';
+            if (fy) restoredAbstract.oldBalances[fy] = toNum(cols[2]);
+          } else if (sec === 'ABSTRACT_MANUAL_MONTH') {
+            hasAbstractRows = true;
+            const ym = cols[1] || '';
+            if (ym) {
+              restoredAbstract.manualMonths[ym] = {
+                expenditure: toNum(cols[2]),
+                actualExpense: toNum(cols[3])
+              };
+            }
+          } else if (sec === 'ABSTRACT_OTHER_ADJUSTMENT') {
+            hasAbstractRows = true;
+            const fy = cols[1] || '';
+            if (fy) {
+              if (!Array.isArray(restoredAbstract.otherAdjustments[fy])) {
+                restoredAbstract.otherAdjustments[fy] = [];
+              }
+              const adjId = cols[2] || ('adj_' + Date.now() + '_' + idx);
+              const existingIdx = restoredAbstract.otherAdjustments[fy].findIndex(x => String(x.id) === String(adjId));
+              const recObj = {
+                id: adjId,
+                type: cols[3] || 'Other Income',
+                description: cols[4] || '',
+                amount: toNum(cols[5])
+              };
+              if (existingIdx !== -1) restoredAbstract.otherAdjustments[fy][existingIdx] = recObj;
+              else restoredAbstract.otherAdjustments[fy].push(recObj);
+            }
+          } else if (sec === 'ABSTRACT_UPDATED_ROW') {
+            hasAbstractRows = true;
+            const fy = cols[1] || '';
+            const rKey = cols[2] || '';
+            if (fy && rKey) {
+              if (!restoredAbstract.updatedRows) restoredAbstract.updatedRows = {};
+              if (!restoredAbstract.updatedRows[fy]) restoredAbstract.updatedRows[fy] = {};
+              restoredAbstract.updatedRows[fy][rKey] = (cols[3] === '1' || String(cols[3]).toLowerCase() === 'true');
+            }
           }
         });
+
+        if (hasAbstractRows) {
+          saveAbstractLocalStore(restoredAbstract);
+        }
 
         showLoader('Backup ഡാറ്റ അപ്‌ലോഡ് ചെയ്യുന്നു...');
         try {
           const res = await callApi('restoreBackupData', {
             backup: parsedBackup,
+            abstractData: restoredAbstract,
             userName: currentUser.name
           });
           if (res && res.success) {
@@ -2917,7 +4129,7 @@
   }
 
   function showView(viewId, btn) {
-    ['entryView', 'finalAttendanceView', 'classStrengthView', 'adminUpdateView', 'monthlyAttendanceView', 'expenditureView', 'actualExpenseView']
+    ['entryView', 'finalAttendanceView', 'classStrengthView', 'adminUpdateView', 'monthlyAttendanceView', 'expenditureView', 'actualExpenseView', 'yearlyAbstractView']
       .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
     const target = document.getElementById(viewId);
     if (target) target.classList.remove('hidden');
@@ -2927,6 +4139,11 @@
     if (viewId === 'monthlyAttendanceView') renderMonthlyAttendance();
     if (viewId === 'expenditureView') renderExpenseTable('expenditure');
     if (viewId === 'actualExpenseView') renderExpenseTable('actual');
+    if (viewId === 'yearlyAbstractView') {
+      syncCreditManualInputsForMonth(document.getElementById('absMonthSelect').value);
+      renderMonthlyCreditAbstract();
+      renderFinancialYearAbstractTable();
+    }
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
