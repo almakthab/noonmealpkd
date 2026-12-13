@@ -283,7 +283,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
     th, td { border: 1px solid #cbd5e1; padding: 9px 8px; text-align: center; }
     th { background: var(--primary); color: #fff; font-weight: 600; }
-    .supp-table th, .supp-table td { padding: 7px 6px; font-size: 0.82rem; min-width: 54px; }
+    .supp-table th, .supp-table td { padding: 7px 6px; font-size: 0.82rem; min-width: 58px; }
     .supp-blank-col { background: #f8fafc !important; min-width: 34px !important; width: 34px; }
     .amount-cell { text-align: right; font-weight: 700; font-family: 'Poppins', sans-serif; }
     .grand-total-box {
@@ -1467,9 +1467,9 @@
         if (finalRec) {
           hasData = true;
           msg += `*Class ${div}*\nNoonmeal: B: ${toNum(finalRec.nmBoys)} | G: ${toNum(finalRec.nmGirls)} | *Tot: ${toNum(finalRec.nmTotal)}*\n`;
-          const mT = finalRec.milkTotal !== '' ? toNum(finalRec.milkTotal) : (toNum(finalRec.milkBoys) + toNum(finalRec.milkGirls));
+          const mT = finalRec.milkTotal !== '' && finalRec.milkTotal !== undefined ? toNum(finalRec.milkTotal) : (toNum(finalRec.milkBoys) + toNum(finalRec.milkGirls));
           if (mT > 0) msg += `Milk: B: ${toNum(finalRec.milkBoys)} | G: ${toNum(finalRec.milkGirls)} | *Tot: ${mT}*\n`;
-          const eT = finalRec.eggTotal !== '' ? toNum(finalRec.eggTotal) : (toNum(finalRec.eggBoys) + toNum(finalRec.eggGirls));
+          const eT = finalRec.eggTotal !== '' && finalRec.eggTotal !== undefined ? toNum(finalRec.eggTotal) : (toNum(finalRec.eggBoys) + toNum(finalRec.eggGirls));
           if (eT > 0) msg += `Egg: B: ${toNum(finalRec.eggBoys)} | G: ${toNum(finalRec.eggGirls)} | *Tot: ${eT}*\n`;
           msg += `------------------------\n`;
         } else if (dailyRec) {
@@ -1730,7 +1730,21 @@
   // =========================================================
   // SUPPLEMENTARY ATTENDANCE (DIVISION-WISE MILK & EGG)
   // Col 1: Division | Col 2-9 (8 cols): Milk | Col 10: Blank | Col 11-14 (4 cols): Egg
+  // Bottom Row: Total | Below Total: Expenditure Qty (Litre for Milk, Nos for Egg)
   // =========================================================
+  function getExpenditureDailyQtyForItem(isoDate, targetItemLower) {
+    if (!isoDate || !appData || !Array.isArray(appData.expenditures)) return 0;
+    let totalQty = 0;
+    appData.expenditures.forEach(rawItem => {
+      if (String(rawItem.date || '').trim() !== isoDate) return;
+      const norm = normalizeExpenseRecord(rawItem);
+      if (String(norm.item || '').trim().toLowerCase() === targetItemLower) {
+        totalQty += toNum(norm.quantity);
+      }
+    });
+    return Number(totalQty.toFixed(2));
+  }
+
   function getSupplementaryAttendanceData(selectedMonth) {
     const finalByDateDiv = (appData && appData.finalByDateDiv) || {};
     const sortedCS = [...((appData && appData.classStrength) || [])]
@@ -1818,13 +1832,33 @@
       return { division: div, milkVals, eggVals };
     });
 
+    const milkExpLitrePerSlot = Array(8).fill('');
+    for (let i = 0; i < 8; i++) {
+      const dt = milkDates[i];
+      if (dt) {
+        const q = getExpenditureDailyQtyForItem(dt, 'milk');
+        milkExpLitrePerSlot[i] = q > 0 ? `${q} L` : '-';
+      }
+    }
+
+    const eggExpCountPerSlot = Array(4).fill('');
+    for (let j = 0; j < 4; j++) {
+      const dt = eggDates[j];
+      if (dt) {
+        const q = getExpenditureDailyQtyForItem(dt, 'egg');
+        eggExpCountPerSlot[j] = q > 0 ? `${q}` : '-';
+      }
+    }
+
     return {
       selectedMonth,
       milkDates,
       eggDates,
       rows,
       milkTotalsPerSlot,
-      eggTotalsPerSlot
+      eggTotalsPerSlot,
+      milkExpLitrePerSlot,
+      eggExpCountPerSlot
     };
   }
 
@@ -1846,7 +1880,7 @@
 
     const theadHtml = `
       <tr>
-        <th rowspan="2" style="background:var(--primary); min-width:85px;">Division</th>
+        <th rowspan="2" style="background:var(--primary); min-width:95px;">Division</th>
         <th colspan="8" style="background:#0277bd;">Milk Attendance</th>
         <th rowspan="2" class="supp-blank-col"></th>
         <th colspan="4" style="background:#e65100;">Egg Attendance</th>
@@ -1885,6 +1919,24 @@
         ${mTotalCells}
         <td class="supp-blank-col"></td>
         ${eTotalCells}
+      </tr>`;
+
+    const mExpCells = data.milkExpLitrePerSlot.map((val, idx) => {
+      const hasCol = !!data.milkDates[idx];
+      return `<td style="background:#f0f9ff; color:#0369a1; font-weight:700;">${hasCol ? val : ''}</td>`;
+    }).join('');
+
+    const eExpCells = data.eggExpCountPerSlot.map((val, idx) => {
+      const hasCol = !!data.eggDates[idx];
+      return `<td style="background:#fffaf0; color:#c2410c; font-weight:700;">${hasCol ? val : ''}</td>`;
+    }).join('');
+
+    tbodyHtml += `
+      <tr style="font-weight:700; background:#f8fafc;">
+        <td style="font-size:0.78rem; color:var(--primary-dark);">Litre / Nos</td>
+        ${mExpCells}
+        <td class="supp-blank-col"></td>
+        ${eExpCells}
       </tr>`;
 
     setHtml('suppAttendanceHead', theadHtml);
@@ -1926,13 +1978,21 @@
       ...data.eggTotalsPerSlot.map((tot, idx) => data.eggDates[idx] ? Number(tot) : '')
     ];
 
+    const expQtyRow = [
+      'Litre / Nos',
+      ...data.milkExpLitrePerSlot.map((v, idx) => data.milkDates[idx] ? v : ''),
+      '',
+      ...data.eggExpCountPerSlot.map((v, idx) => data.eggDates[idx] ? v : '')
+    ];
+
     const wsData = [
       [`SUPPLEMENTARY ATTENDANCE - MILK & EGG (${selectedMonth})`],
       [],
       groupHeaderRow,
       dateHeaderRow,
       ...bodyRows,
-      totalRow
+      totalRow,
+      expQtyRow
     ];
 
     const wb = XLSX.utils.book_new();
@@ -1943,10 +2003,10 @@
       { s: { r: 2, c: 10 }, e: { r: 2, c: 13 } }
     ];
     ws['!cols'] = [
-      { wch: 12 },
-      { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 },
+      { wch: 14 },
+      { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
       { wch: 4 },
-      { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }
+      { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, 'Supplementary_Att');
@@ -4234,18 +4294,28 @@
     const hasFinal = !!rec;
     const nmB = hasFinal ? toNum(rec.nmBoys) : 0;
     const nmG = hasFinal ? toNum(rec.nmGirls) : 0;
-    const nmT = hasFinal ? (rec.nmTotal !== '' ? toNum(rec.nmTotal) : nmB + nmG) : 0;
+    const nmT = hasFinal ? (rec.nmTotal !== '' && rec.nmTotal !== undefined ? toNum(rec.nmTotal) : nmB + nmG) : 0;
 
     const mB = hasFinal ? toNum(rec.milkBoys) : 0;
     const mG = hasFinal ? toNum(rec.milkGirls) : 0;
-    const mT = hasFinal ? (rec.milkTotal !== '' ? toNum(rec.milkTotal) : mB + mG) : 0;
+    const mT = hasFinal ? (rec.milkTotal !== '' && rec.milkTotal !== undefined ? toNum(rec.milkTotal) : mB + mG) : 0;
+    const hasMilkInput = hasFinal && (
+      String(rec.milkBoys !== undefined ? rec.milkBoys : '').trim() !== '' ||
+      String(rec.milkGirls !== undefined ? rec.milkGirls : '').trim() !== '' ||
+      String(rec.milkTotal !== undefined ? rec.milkTotal : '').trim() !== ''
+    );
 
     const eB = hasFinal ? toNum(rec.eggBoys) : 0;
     const eG = hasFinal ? toNum(rec.eggGirls) : 0;
-    const eT = hasFinal ? (rec.eggTotal !== '' ? toNum(rec.eggTotal) : eB + eG) : 0;
+    const eT = hasFinal ? (rec.eggTotal !== '' && rec.eggTotal !== undefined ? toNum(rec.eggTotal) : eB + eG) : 0;
+    const hasEggInput = hasFinal && (
+      String(rec.eggBoys !== undefined ? rec.eggBoys : '').trim() !== '' ||
+      String(rec.eggGirls !== undefined ? rec.eggGirls : '').trim() !== '' ||
+      String(rec.eggTotal !== undefined ? rec.eggTotal : '').trim() !== ''
+    );
 
-    const showMilkRow = hasFinal && !(hideZeroMilkEgg && mT === 0);
-    const showEggRow = hasFinal && !(hideZeroMilkEgg && eT === 0);
+    const showMilkRow = hasFinal && (!hideZeroMilkEgg || (hasMilkInput && mT > 0));
+    const showEggRow = hasFinal && (!hideZeroMilkEgg || (hasEggInput && eT > 0));
 
     let savedPresentHtml = '';
     if (showSavedPresentRow) {
@@ -4302,7 +4372,7 @@
       const teacherDiv = getTeacherDefaultDivision(sortedCS);
       const targetDivs = teacherDiv ? [teacherDiv] : sortedCS.map(c => c.division);
       setHtml('finalDetailsContainer', targetDivs.map(div => {
-        const rec = dateFinalMap[div] || dateFinalMap['ALL'] || null;
+        const rec = dateFinalMap[div] || null;
         const savedDaily = dateDivMap[div] || null;
         const clsObj = classStrength.find(c => c.division === div) || null;
         return renderFinalStrengthTableHtml(
