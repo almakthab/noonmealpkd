@@ -174,6 +174,7 @@
     .btn:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-sm { padding: 5px 10px; font-size: 0.78rem; width: auto; border-radius: 6px; }
     .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #b91c1c; }
     .btn-wa { background: #16a34a; margin-top: 8px; }
     .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
     .btn-pdf { background: #b91c1c; color: #fff; }
@@ -239,6 +240,25 @@
       font-size: 0.76rem;
       font-weight: 700;
     }
+    .act-status-select {
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 8px;
+      width: auto;
+      min-width: 105px;
+      cursor: pointer;
+    }
+    .act-status-select.is-paid {
+      background: #dcfce7;
+      color: #166534;
+      border: 1.5px solid #22c55e;
+    }
+    .act-status-select.is-unpaid {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1.5px solid #ef4444;
+    }
     .credit-select {
       padding: 6px 10px;
       font-size: 0.82rem;
@@ -263,12 +283,11 @@
     .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
     .grid-4-eq { display: grid; grid-template-columns: 1fr 1.3fr 1.6fr 1fr; gap: 10px; align-items: end; }
     .grid-5 { display: grid; grid-template-columns: 1fr 1fr 1.3fr 1.5fr 1fr; gap: 10px; align-items: end; }
-    .grid-5-act { display: grid; grid-template-columns: 1fr 1.2fr 1.5fr 1fr 0.9fr; gap: 10px; align-items: end; }
     @media (max-width: 900px) {
-      .grid-5, .grid-4-eq, .grid-5-act { grid-template-columns: 1fr 1fr; }
+      .grid-5, .grid-4-eq { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 560px) {
-      .grid-2, .grid-3, .grid-5, .grid-4-eq, .grid-5-act { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-5, .grid-4-eq { grid-template-columns: 1fr; }
       .grid-4 { grid-template-columns: 1fr 1fr; }
     }
     .stat-box {
@@ -316,6 +335,22 @@
       padding-left: 8px;
       border-left: 4px solid var(--primary);
     }
+    .teacher-final-class-banner {
+      background: linear-gradient(135deg, #006b5e, #004d43);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px 8px 0 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .teacher-final-table {
+      margin-top: 0 !important;
+      margin-bottom: 12px;
+    }
     .cat-header-bar {
       display: flex;
       justify-content: space-between;
@@ -342,6 +377,36 @@
     .wa-check-row label { display: flex; align-items: center; gap: 5px; margin: 0; cursor: pointer; }
     .wa-check-row input[type="checkbox"] { width: auto; }
     .export-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 14px;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .ctrl-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     #loader {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
       display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -360,6 +425,72 @@
   <div class="spinner"></div>
   <div id="loaderText">ലോഡ് ചെയ്യുന്നു...</div>
   <button type="button" id="loaderCancelBtn" class="btn btn-sm btn-danger hidden" onclick="cancelLoading()">Cancel</button>
+</div>
+
+<!-- UID EDIT MODAL -->
+<div id="uidEditModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="card-title">
+      <span>✏️ UID നമ്പർ അപ്ഡേറ്റ് ചെയ്യുക</span>
+      <button type="button" class="btn-icon del" onclick="closeUidEditModal()">✕</button>
+    </div>
+    <input type="hidden" id="uidEditRowIndex">
+    <input type="hidden" id="uidEditDivision">
+    <div class="form-group">
+      <label>വിദ്യാർത്ഥിയുടെ പേര് / Ad. No</label>
+      <input type="text" id="uidEditStudentInfo" readonly>
+    </div>
+    <div class="form-group">
+      <label for="uidEditInput">12 അക്ക UID നമ്പർ നൽകുക (12 Digits)</label>
+      <input type="text" id="uidEditInput" maxlength="12" inputmode="numeric" placeholder="12 അക്ക UID നമ്പർ ടൈപ്പ് ചെയ്യുക" oninput="onUidInputLiveCheck(this, 'uidEditErrorBox')">
+    </div>
+    <div id="uidEditErrorBox" class="attendance-error-box hidden">
+      <span>⚠️</span>
+      <span>UID നമ്പർ കൃത്യം 12 അക്കങ്ങൾ ഉണ്ടായിരിക്കണം!</span>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <button type="button" class="btn btn-outline" onclick="closeUidEditModal()">Cancel</button>
+      <button type="button" class="btn" onclick="saveStudentUidUpdate()">Update UID</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMOVE STUDENT MODAL -->
+<div id="removeStudentModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="card-title">
+      <span>🚫 വിദ്യാർത്ഥിയെ നീക്കം ചെയ്യുക (Remove)</span>
+      <button type="button" class="btn-icon del" onclick="closeRemoveStudentModal()">✕</button>
+    </div>
+    <input type="hidden" id="remStudentRowIndex">
+    <input type="hidden" id="remStudentDivision">
+    <input type="hidden" id="remStudentGender">
+    <input type="hidden" id="remStudentName">
+    <input type="hidden" id="remStudentAdNo">
+    <div class="form-group">
+      <label>വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ</label>
+      <input type="text" id="remStudentInfoDisplay" readonly>
+    </div>
+    <div class="form-group">
+      <label for="remReasonSelect">കാരണം തിരഞ്ഞെടുക്കുക (Reason)</label>
+      <select id="remReasonSelect" onchange="onRemoveReasonChange()">
+        <option value="Left with TC">Left with TC</option>
+        <option value="Left without TC">Left without TC</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="remDateInput">Date of Leaving</label>
+      <input type="date" id="remDateInput">
+    </div>
+    <div class="form-group" id="remAdmittedSchoolGroup">
+      <label for="remAdmittedSchoolInput">Admitted School (ചേർന്ന സ്കൂളിന്റെ പേര്)</label>
+      <input type="text" id="remAdmittedSchoolInput" placeholder="Admitted School പേര് നൽകുക">
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <button type="button" class="btn btn-outline" onclick="closeRemoveStudentModal()">Cancel</button>
+      <button type="button" class="btn btn-danger" onclick="confirmRemoveStudent()">Update</button>
+    </div>
+  </div>
 </div>
 
 <!-- LOGIN SECTION -->
@@ -395,15 +526,16 @@
   </header>
 
   <div class="container">
-    <div class="nav-pills">
-      <button type="button" id="navEntryPill" class="nav-pill active" onclick="showView('entryView', this)">📝 Daily Entry</button>
-      <button type="button" class="nav-pill" onclick="showView('finalAttendanceView', this)">📊 Final Attendance</button>
-      <button type="button" class="nav-pill" onclick="showView('classStrengthView', this)">🏫 Class Strength</button>
-      <button type="button" id="adminNavPill" class="nav-pill hidden" onclick="showView('adminUpdateView', this)">⚙️ Admin Update</button>
-      <button type="button" id="monthlyNavPill" class="nav-pill hidden" onclick="showView('monthlyAttendanceView', this)">📅 Monthly Attendance</button>
-      <button type="button" id="expenditureNavPill" class="nav-pill hidden" onclick="showView('expenditureView', this)">💰 Expenditure</button>
-      <button type="button" id="actualExpenseNavPill" class="nav-pill hidden" onclick="showView('actualExpenseView', this)">🧾 Actual Expense</button>
-      <button type="button" id="yearlyAbstractNavPill" class="nav-pill hidden" onclick="showView('yearlyAbstractView', this)">📑 Yearly Abstract</button>
+    <div class="nav-pills" id="mainNavPills">
+      <button type="button" id="navEntryPill" data-view="entryView" class="nav-pill active" onclick="showView('entryView', this)">📝 Daily Entry</button>
+      <button type="button" id="navFinalPill" data-view="finalAttendanceView" class="nav-pill" onclick="showView('finalAttendanceView', this)">📊 Final Attendance</button>
+      <button type="button" id="navStrengthPill" data-view="classStrengthView" class="nav-pill" onclick="showView('classStrengthView', this)">🏫 Class Strength</button>
+      <button type="button" id="navStudentsPill" data-view="studentsView" class="nav-pill" onclick="showView('studentsView', this)">👨‍🎓 Students</button>
+      <button type="button" id="adminNavPill" data-view="adminUpdateView" class="nav-pill hidden" onclick="showView('adminUpdateView', this)">⚙️ Admin Update</button>
+      <button type="button" id="monthlyNavPill" data-view="monthlyAttendanceView" class="nav-pill hidden" onclick="showView('monthlyAttendanceView', this)">📅 Monthly Attendance</button>
+      <button type="button" id="expenditureNavPill" data-view="expenditureView" class="nav-pill hidden" onclick="showView('expenditureView', this)">💰 Expenditure</button>
+      <button type="button" id="actualExpenseNavPill" data-view="actualExpenseView" class="nav-pill hidden" onclick="showView('actualExpenseView', this)">🧾 Actual Expense</button>
+      <button type="button" id="yearlyAbstractNavPill" data-view="yearlyAbstractView" class="nav-pill hidden" onclick="showView('yearlyAbstractView', this)">📑 Yearly Abstract</button>
     </div>
 
     <!-- VIEW 1: DAILY ENTRY -->
@@ -419,7 +551,7 @@
           <span class="badge badge-done" id="todayBadge"></span>
         </div>
         <div class="form-group">
-          <label>തീയതി (Date)</label>
+          <label>തീയതി / ദിവസം (Date &amp; Day)</label>
           <input type="text" id="entryDateDisplay" readonly>
         </div>
         <div class="form-group">
@@ -532,10 +664,138 @@
       </div>
     </div>
 
+    <!-- VIEW: STUDENTS (TEACHER & ADMIN) -->
+    <div id="studentsView" class="hidden">
+      <!-- TEACHER STUDENTS PANEL -->
+      <div id="teacherStudentsPanel" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>👨‍🎓 Students List — <strong id="teacherStudentsDivTitle"></strong></span>
+            <span class="badge badge-done" id="teacherStudentsCountBadge">Total: 0</span>
+          </div>
+          <div id="teacherStudentsPermNotice"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:7%;">Sl No</th>
+                  <th style="width:12%;">Ad. No</th>
+                  <th style="text-align:left; padding-left:8px;">Name</th>
+                  <th style="width:18%;">UID</th>
+                  <th style="width:10%;">Boy/Girl</th>
+                  <th style="width:12%;">Category</th>
+                  <th style="width:20%;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="teacherStudentsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ADD NEW STUDENT BOX (TEACHER LOGIN) -->
+        <div id="teacherAddStudentCard" class="card hidden">
+          <div class="card-title">➕ Add New Student (<span id="addStudentDivLabel"></span>)</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="newStuAdNo">Ad. No *</label>
+              <input type="text" id="newStuAdNo" placeholder="Admission Number">
+            </div>
+            <div class="form-group">
+              <label for="newStuName">Name *</label>
+              <input type="text" id="newStuName" placeholder="വിദ്യാർത്ഥിയുടെ പേര്">
+            </div>
+            <div class="form-group">
+              <label for="newStuUid">UID (12 അക്കങ്ങൾ)</label>
+              <input type="text" id="newStuUid" maxlength="12" inputmode="numeric" placeholder="12 അക്ക UID നമ്പർ" oninput="onUidInputLiveCheck(this, 'newStuUidErrorBox')">
+            </div>
+          </div>
+          <div id="newStuUidErrorBox" class="attendance-error-box hidden">
+            <span>⚠️</span>
+            <span>UID നമ്പർ കൃത്യം 12 അക്കങ്ങൾ ഉണ്ടായിരിക്കണം!</span>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="newStuGender">Boy / Girl *</label>
+              <select id="newStuGender">
+                <option value="Boy">Boy</option>
+                <option value="Girl">Girl</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newStuCategory">Category</label>
+              <select id="newStuCategory">
+                <option value="General">General</option>
+                <option value="OBC">OBC</option>
+                <option value="OEC">OEC</option>
+                <option value="SC">SC</option>
+                <option value="ST">ST</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newStuAdmissionDate">Date of Admission *</label>
+              <input type="date" id="newStuAdmissionDate">
+            </div>
+          </div>
+          <button type="button" class="btn" style="max-width:260px;" onclick="submitAddNewStudent()">Save New Student</button>
+        </div>
+      </div>
+
+      <!-- ADMIN STUDENTS SUMMARY PANEL -->
+      <div id="adminStudentsPanel" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>👨‍🎓 Students Overview (Class 5 to 8 Division-wise Status)</span>
+            <div class="export-bar">
+              <button type="button" class="btn btn-sm btn-pdf" onclick="exportAllStudentsReport('pdf')">📄 Download All Students PDF</button>
+              <button type="button" class="btn btn-sm btn-excel" onclick="exportAllStudentsReport('excel')">📊 Download All Students Excel</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2">Division</th>
+                  <th colspan="3" style="background:#004d43;">Strength</th>
+                  <th rowspan="2" style="background:#b91c1c;">No of Removed</th>
+                  <th rowspan="2" style="background:#0277bd;">No of UID Edit</th>
+                  <th rowspan="2" style="background:#15803d;">No of Admission</th>
+                </tr>
+                <tr>
+                  <th>Boy</th>
+                  <th>Girl</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="adminStudentsSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- VIEW 4: ADMIN UPDATE -->
     <div id="adminUpdateView" class="hidden">
       <div class="card">
         <div class="card-title">⚙️ Admin Control & Final Strength Update</div>
+
+        <!-- TEACHER PAGE DISPLAY / UNDISPLAY & ORDER CONTROL -->
+        <div class="section-box" style="background:#f0f9ff; border-color:#bae6fd;">
+          <h4 style="color:#0369a1;">📱 Teacher Login Page Display & Order Control</h4>
+          <p style="font-size:0.82rem; color:#475569; margin-bottom:10px;">
+            Teacher Login-ൽ കാണേണ്ട പേജുകൾ <strong>Display / UnDisplay</strong> ചെയ്യാനും, ⬆️ / ⬇️ ബട്ടണുകൾ ഉപയോഗിച്ച് ക്രമം മാറ്റാനും സാധിക്കും.
+          </p>
+          <div id="teacherPagesControlList"></div>
+        </div>
+
+        <!-- STUDENTS FEATURE ENABLE / DISABLE CONTROL -->
+        <div class="section-box" style="background:#f0fdf4; border-color:#bbf7d0;">
+          <h4 style="color:#166534;">👨‍🎓 Students Page Permissions (Teacher Login Control)</h4>
+          <p style="font-size:0.82rem; color:#475569; margin-bottom:10px;">
+            Students പേജിലെ ഓരോ ഓപ്ഷനും <strong>Enable</strong> ചെയ്താൽ മാത്രമേ അധ്യാപകർക്ക് അവ ഉപയോഗിക്കാൻ സാധിക്കുകയുള്ളൂ.
+          </p>
+          <div id="studentPermissionsControlList"></div>
+        </div>
+
         <div class="form-group" style="max-width:320px;">
           <label for="adminDateSelect">തീയതി തിരഞ്ഞെടുക്കുക</label>
           <select id="adminDateSelect" onchange="onAdminDateChange()"></select>
@@ -885,7 +1145,7 @@
         <div class="section-box">
           <h4 id="actFormHeading">പുതിയ Actual Expense രേഖപ്പെടുത്തുക</h4>
           <input type="hidden" id="actEditRowIndex" value="">
-          <div class="grid-5-act">
+          <div class="grid-4-eq">
             <div class="form-group">
               <label for="actDateInput">Date</label>
               <input type="date" id="actDateInput">
@@ -911,13 +1171,6 @@
             <div class="form-group">
               <label for="actAmountInput">Amount (₹)</label>
               <input type="number" id="actAmountInput" step="0.01" min="0" placeholder="0.00">
-            </div>
-            <div class="form-group">
-              <label for="actPaymentStatusSelect">Payment Status</label>
-              <select id="actPaymentStatusSelect">
-                <option value="Paid">Paid</option>
-                <option value="Unpaid">Unpaid</option>
-              </select>
             </div>
           </div>
 
@@ -952,8 +1205,8 @@
                 <th style="width:13%;">Date</th>
                 <th style="text-align:left; padding-left:8px;">Items</th>
                 <th style="text-align:right; padding-right:8px; width:15%;">Amount (₹)</th>
-                <th style="width:13%;">Status</th>
-                <th style="width:27%;">Action</th>
+                <th style="width:14%;">Status</th>
+                <th style="width:26%;">Action</th>
               </tr>
             </thead>
             <tbody id="actTableBody"></tbody>
@@ -977,7 +1230,6 @@
 
     <!-- VIEW 8: YEARLY ABSTRACT -->
     <div id="yearlyAbstractView" class="hidden">
-      <!-- SECTION 1: MONTHLY CREDIT STATUS (YEAR, MONTH, CATEGORY, TOTAL AMOUNT, CREDIT STATUS) -->
       <div class="card">
         <div class="card-title">
           <span>📑 Monthly Credit Status (മാസാന്ത തുക & ക്രെഡിറ്റ് വിവരങ്ങൾ)</span>
@@ -992,7 +1244,6 @@
           <input type="month" id="absMonthSelect" onchange="onAbstractCreditMonthChange()">
         </div>
 
-        <!-- MANUAL ENTRY BOX FOR MONTHLY CREDIT STATUS -->
         <div class="section-box" style="background:#fffbeb; border-color:#fde68a;">
           <h4 style="color:#92400e;">✍️ ഈ മാസത്തെ ഡാറ്റ ലഭ്യമല്ലെങ്കിൽ Manual ആയി തുക നൽകുക</h4>
           <div class="grid-4">
@@ -1047,7 +1298,6 @@
         </div>
       </div>
 
-      <!-- SECTION 2: FINANCIAL YEAR ABSTRACT -->
       <div class="card">
         <div class="card-title">
           <span>📆 Financial Year Abstract (സാമ്പത്തിക വർഷത്തെ കണക്ക്)</span>
@@ -1068,7 +1318,6 @@
           </div>
         </div>
 
-        <!-- MANUAL ENTRY BOX FOR MONTHS WITHOUT DATA -->
         <div class="section-box" style="background:#fffbeb; border-color:#fde68a;">
           <h4 style="color:#92400e;">✍️ ഡാറ്റ ലഭ്യമല്ലാത്ത മാസത്തേക്ക് Manual ആയി തുക നൽകുക</h4>
           <div class="grid-4">
@@ -1092,7 +1341,6 @@
           <div id="absManualMonthHint" style="font-size:0.78rem; color:#78350f; margin-top:6px; font-weight:600;"></div>
         </div>
 
-        <!-- OTHER INCOME & OTHER EXPENSE BOX -->
         <div class="section-box" style="background:#f0f9ff; border-color:#bae6fd;">
           <h4 style="color:#0369a1;" id="absOtherAdjHeading">➕➖ Other Income / Other Expense ചേർക്കുക</h4>
           <input type="hidden" id="absOtherEditId" value="">
@@ -1152,11 +1400,19 @@
 </div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyhJKhqCjiyKXN-8GaUkqbl9vgQ5PZ5Ncd2Tx1sb26vt13ialBPd27SS1Qy7h1ZSShp/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtls81jPPDwr51tVpGIN3xKpII_aeFrmwPTXdNtM0DkmkRtzSboe8625QCYiql_ZTf/exec";
   const STORAGE_KEY = "noonmeal_saved_session_v1";
   const ABSTRACT_STORAGE_KEY = "noonmeal_yearly_abstract_v1";
+  const PORTAL_SETTINGS_KEY = "noonmeal_portal_settings_v1";
   const STANDARD_ITEMS = ['Grocery', 'Vegetables', 'Chicken', 'Milk', 'Egg', 'Gas', 'Transportation', 'Loading & Unloading'];
   const QTY_RATE_ITEMS = ['Chicken', 'Egg', 'Milk'];
+  const ENGLISH_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const DEFAULT_TEACHER_PAGES = [
+    { viewId: 'entryView', pillId: 'navEntryPill', label: '📝 Daily Entry', visible: true },
+    { viewId: 'finalAttendanceView', pillId: 'navFinalPill', label: '📊 Final Attendance', visible: true },
+    { viewId: 'classStrengthView', pillId: 'navStrengthPill', label: '🏫 Class Strength', visible: true },
+    { viewId: 'studentsView', pillId: 'navStudentsPill', label: '👨‍🎓 Students', visible: true }
+  ];
   const MONTH_NAMES_MAP = {
     '01': 'January', '02': 'February', '03': 'March', '04': 'April',
     '05': 'May', '06': 'June', '07': 'July', '08': 'August',
@@ -1204,6 +1460,199 @@
     } catch (e) { return null; }
   }
   function clearUserSession() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
+
+  function getEnglishDayName(isoDateStr) {
+    if (!isoDateStr) return '';
+    const parts = String(isoDateStr).trim().split('-');
+    if (parts.length !== 3) return '';
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    const d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) return '';
+    const dtObj = new Date(y, m - 1, d);
+    return ENGLISH_DAYS[dtObj.getDay()] || '';
+  }
+
+  function formatDateWithEnglishDay(isoDateStr, fallbackDisplay) {
+    const base = fallbackDisplay || formatDateDDMMYYYY(isoDateStr);
+    const dayName = getEnglishDayName(isoDateStr);
+    if (!dayName) return base;
+    if (String(base).toLowerCase().includes(dayName.toLowerCase())) return base;
+    return `${base} (${dayName})`;
+  }
+
+  // PORTAL SETTINGS (TEACHER PAGE VISIBILITY & ORDER + STUDENT PERMISSIONS)
+  function getPortalControlConfig() {
+    let localCfg = null;
+    try {
+      const raw = localStorage.getItem(PORTAL_SETTINGS_KEY);
+      if (raw) localCfg = JSON.parse(raw);
+    } catch (e) {}
+
+    const remoteCfg = (appData && appData.portalSettings) ? appData.portalSettings : null;
+    const src = remoteCfg || localCfg || {};
+
+    let pages = Array.isArray(src.teacherPages) && src.teacherPages.length
+      ? src.teacherPages.map(p => ({ ...p }))
+      : DEFAULT_TEACHER_PAGES.map(p => ({ ...p }));
+
+    DEFAULT_TEACHER_PAGES.forEach(defP => {
+      if (!pages.some(x => x.viewId === defP.viewId)) {
+        pages.push({ ...defP });
+      }
+    });
+
+    const stuPerms = {
+      uidEdit: src.studentPermissions && src.studentPermissions.uidEdit !== undefined ? !!src.studentPermissions.uidEdit : false,
+      removeStudent: src.studentPermissions && src.studentPermissions.removeStudent !== undefined ? !!src.studentPermissions.removeStudent : false,
+      addStudent: src.studentPermissions && src.studentPermissions.addStudent !== undefined ? !!src.studentPermissions.addStudent : false
+    };
+
+    return { teacherPages: pages, studentPermissions: stuPerms };
+  }
+
+  async function savePortalControlConfig(newCfg) {
+    try { localStorage.setItem(PORTAL_SETTINGS_KEY, JSON.stringify(newCfg)); } catch (e) {}
+    if (appData) appData.portalSettings = newCfg;
+    applyTeacherNavigationConfig();
+    if (isAdminUser()) renderAdminControlPanels();
+    try {
+      await callApi('savePortalSettings', { portalSettings: newCfg });
+    } catch (err) {
+      console.warn('savePortalSettings sync:', err);
+    }
+  }
+
+  function applyTeacherNavigationConfig() {
+    const navBar = document.getElementById('mainNavPills');
+    if (!navBar) return;
+    const cfg = getPortalControlConfig();
+
+    if (isAdminUser()) {
+      DEFAULT_TEACHER_PAGES.forEach(defP => {
+        const pill = document.getElementById(defP.pillId);
+        if (pill) {
+          pill.classList.remove('hidden');
+          navBar.appendChild(pill);
+        }
+      });
+      ['adminNavPill', 'monthlyNavPill', 'expenditureNavPill', 'actualExpenseNavPill', 'yearlyAbstractNavPill']
+        .forEach(id => {
+          const pill = document.getElementById(id);
+          if (pill) {
+            pill.classList.remove('hidden');
+            navBar.appendChild(pill);
+          }
+        });
+      return;
+    }
+
+    let firstVisibleView = null;
+    let firstVisiblePill = null;
+    let currentActiveView = null;
+
+    const activePill = navBar.querySelector('.nav-pill.active');
+    if (activePill) currentActiveView = activePill.getAttribute('data-view');
+
+    cfg.teacherPages.forEach(p => {
+      const pill = document.getElementById(p.pillId);
+      if (!pill) return;
+      navBar.appendChild(pill);
+      if (p.visible) {
+        pill.classList.remove('hidden');
+        if (!firstVisibleView) {
+          firstVisibleView = p.viewId;
+          firstVisiblePill = pill;
+        }
+      } else {
+        pill.classList.add('hidden');
+      }
+    });
+
+    const isCurrentVisible = cfg.teacherPages.some(p => p.viewId === currentActiveView && p.visible);
+    if (!isCurrentVisible) {
+      if (firstVisibleView && firstVisiblePill) {
+        showView(firstVisibleView, firstVisiblePill);
+      } else {
+        ['entryView', 'finalAttendanceView', 'classStrengthView', 'studentsView'].forEach(vid => {
+          const el = document.getElementById(vid);
+          if (el) el.classList.add('hidden');
+        });
+      }
+    }
+  }
+
+  function renderAdminControlPanels() {
+    if (!isAdminUser()) return;
+    const cfg = getPortalControlConfig();
+
+    let pagesHtml = '';
+    cfg.teacherPages.forEach((p, idx) => {
+      const statusBadge = p.visible
+        ? '<span class="status-badge-paid">Displayed</span>'
+        : '<span class="status-badge-unpaid">UnDisplayed</span>';
+      const toggleBtn = p.visible
+        ? `<button type="button" class="btn btn-sm btn-danger" onclick="toggleTeacherPageDisplay('${p.viewId}', false)">UnDisplay</button>`
+        : `<button type="button" class="btn btn-sm" onclick="toggleTeacherPageDisplay('${p.viewId}', true)">Display</button>`;
+
+      pagesHtml += `
+        <div class="ctrl-row">
+          <div>
+            <strong>${idx + 1}. ${p.label}</strong> ${statusBadge}
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="btn-icon" title="Move Up" ${idx === 0 ? 'disabled' : ''} onclick="moveTeacherPageOrder(${idx}, -1)">⬆️</button>
+            <button type="button" class="btn-icon" title="Move Down" ${idx === cfg.teacherPages.length - 1 ? 'disabled' : ''} onclick="moveTeacherPageOrder(${idx}, 1)">⬇️</button>
+            ${toggleBtn}
+          </div>
+        </div>`;
+    });
+    setHtml('teacherPagesControlList', pagesHtml);
+
+    const permItems = [
+      { key: 'uidEdit', title: 'UID Edit (വിദ്യാർത്ഥികളുടെ 12 അക്ക UID അപ്ഡേറ്റ് ചെയ്യൽ)' },
+      { key: 'removeStudent', title: 'Remove Student (കുട്ടികളെ നീക്കം ചെയ്യൽ / TC വിവരങ്ങൾ)' },
+      { key: 'addStudent', title: 'Add New Student (പുതിയ വിദ്യാർത്ഥിയെ ചേർക്കൽ)' }
+    ];
+    let permHtml = '';
+    permItems.forEach(item => {
+      const enabled = !!cfg.studentPermissions[item.key];
+      const badge = enabled
+        ? '<span class="status-badge-paid">Enabled</span>'
+        : '<span class="status-badge-unpaid">Disabled</span>';
+      const actionBtn = enabled
+        ? `<button type="button" class="btn btn-sm btn-danger" onclick="toggleStudentPermission('${item.key}', false)">Disable</button>`
+        : `<button type="button" class="btn btn-sm" onclick="toggleStudentPermission('${item.key}', true)">Enable</button>`;
+      permHtml += `
+        <div class="ctrl-row">
+          <div><strong>${item.title}</strong> ${badge}</div>
+          <div>${actionBtn}</div>
+        </div>`;
+    });
+    setHtml('studentPermissionsControlList', permHtml);
+  }
+
+  async function toggleTeacherPageDisplay(viewId, shouldDisplay) {
+    const cfg = getPortalControlConfig();
+    cfg.teacherPages = cfg.teacherPages.map(p => p.viewId === viewId ? { ...p, visible: shouldDisplay } : p);
+    await savePortalControlConfig(cfg);
+  }
+
+  async function moveTeacherPageOrder(index, direction) {
+    const cfg = getPortalControlConfig();
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= cfg.teacherPages.length) return;
+    const temp = cfg.teacherPages[index];
+    cfg.teacherPages[index] = cfg.teacherPages[targetIdx];
+    cfg.teacherPages[targetIdx] = temp;
+    await savePortalControlConfig(cfg);
+  }
+
+  async function toggleStudentPermission(permKey, enable) {
+    const cfg = getPortalControlConfig();
+    cfg.studentPermissions[permKey] = enable;
+    await savePortalControlConfig(cfg);
+  }
 
   function loadAbstractLocalStore() {
     try {
@@ -1279,6 +1728,7 @@
       document.getElementById('guestDivisionListCard').classList.remove('hidden');
       setText('finalWaShareBtn', '📲 WhatsApp-ൽ ഷെയർ ചെയ്യുക');
     }
+    applyTeacherNavigationConfig();
   }
 
   async function callApi(action, payload = {}) {
@@ -1448,6 +1898,456 @@
     return `${day}/${month}`;
   }
 
+  // STUDENTS PAGE LOGIC (TEACHER & ADMIN)
+  function isValid12DigitUid(uidStr) {
+    return /^\d{12}$/.test(String(uidStr || '').trim());
+  }
+
+  function onUidInputLiveCheck(inputEl, errorBoxId) {
+    const cleaned = String(inputEl.value || '').replace(/\D/g, '').slice(0, 12);
+    inputEl.value = cleaned;
+    const errBox = document.getElementById(errorBoxId);
+    if (!errBox) return;
+    if (cleaned.length > 0 && cleaned.length !== 12) {
+      errBox.classList.remove('hidden');
+      inputEl.classList.add('input-error-border');
+    } else {
+      errBox.classList.add('hidden');
+      inputEl.classList.remove('input-error-border');
+    }
+  }
+
+  function getAdminWhatsAppNumber() {
+    if (appData && appData.adminMobile) {
+      const d = String(appData.adminMobile).replace(/\D/g, '');
+      if (d.length >= 10) return d.length === 10 ? '91' + d : d;
+    }
+    const users = (appData && Array.isArray(appData.users)) ? appData.users : [];
+    const adm = users.find(u => String(u.role || '').trim().toLowerCase() === 'admin' && u.mobile);
+    if (adm) {
+      const d = String(adm.mobile).replace(/\D/g, '');
+      if (d.length >= 10) return d.length === 10 ? '91' + d : d;
+    }
+    return '';
+  }
+
+  function isStudentRemoved(stu) {
+    const st = String(stu.status || stu.leavingStatus || '').trim().toLowerCase();
+    return st === 'removed' || st === 'left' || st.startsWith('left ') || !!String(stu.dateOfLeaving || '').trim();
+  }
+
+  function renderStudentsPage() {
+    if (!appData) return;
+    const cfg = getPortalControlConfig();
+    const perms = cfg.studentPermissions;
+    const allStudents = Array.isArray(appData.students) ? appData.students : [];
+    const sortedCS = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
+
+    if (isAdminUser()) {
+      document.getElementById('teacherStudentsPanel').classList.add('hidden');
+      document.getElementById('adminStudentsPanel').classList.remove('hidden');
+
+      let totB = 0, totG = 0, totAll = 0, totRem = 0, totUidEdits = 0, totAdm = 0;
+      let html = '';
+
+      sortedCS.forEach(cls => {
+        const divName = String(cls.division || '').trim();
+        const divStudents = allStudents.filter(s => String(s.division || '').trim().toUpperCase() === divName.toUpperCase());
+
+        const b = toNum(cls.boys);
+        const g = toNum(cls.girls);
+        const t = toNum(cls.total) || (b + g);
+
+        const removedCount = divStudents.filter(s => isStudentRemoved(s)).length;
+        const uidEditCount = divStudents.filter(s => !isStudentRemoved(s) && (toNum(s.uidEditCount) > 0 || !!s.uidEdited || isValid12DigitUid(s.uid))).length;
+        const admissionCount = divStudents.filter(s => !isStudentRemoved(s) && (!!s.isNewAdmission || !!String(s.dateOfAdmission || '').trim())).length;
+
+        totB += b;
+        totG += g;
+        totAll += t;
+        totRem += removedCount;
+        totUidEdits += uidEditCount;
+        totAdm += admissionCount;
+
+        html += `
+          <tr>
+            <td><strong>${divName}</strong></td>
+            <td>${b}</td>
+            <td>${g}</td>
+            <td><strong>${t}</strong></td>
+            <td style="color:#b91c1c; font-weight:700;">${removedCount}</td>
+            <td style="color:#0277bd; font-weight:700;">${uidEditCount}</td>
+            <td style="color:#15803d; font-weight:700;">${admissionCount}</td>
+          </tr>`;
+      });
+
+      html += `
+        <tr style="background:#d9efe9; font-weight:700;">
+          <td>Total (5–8)</td>
+          <td>${totB}</td>
+          <td>${totG}</td>
+          <td>${totAll}</td>
+          <td style="color:#b91c1c;">${totRem}</td>
+          <td style="color:#0277bd;">${totUidEdits}</td>
+          <td style="color:#15803d;">${totAdm}</td>
+        </tr>`;
+
+      setHtml('adminStudentsSummaryBody', html);
+      return;
+    }
+
+    // TEACHER LOGIN VIEW
+    document.getElementById('adminStudentsPanel').classList.add('hidden');
+    document.getElementById('teacherStudentsPanel').classList.remove('hidden');
+
+    const teacherDiv = getTeacherDefaultDivision(sortedCS) || document.getElementById('divisionSelect').value || '';
+    setText('teacherStudentsDivTitle', teacherDiv ? `Class ${teacherDiv}` : 'Assigned Division');
+    setText('addStudentDivLabel', teacherDiv ? `Class ${teacherDiv}` : '');
+
+    const addCard = document.getElementById('teacherAddStudentCard');
+    if (perms.addStudent && teacherDiv) {
+      addCard.classList.remove('hidden');
+      const admDateEl = document.getElementById('newStuAdmissionDate');
+      if (admDateEl && !admDateEl.value) {
+        admDateEl.value = appData.activeDate || new Date().toISOString().slice(0, 10);
+      }
+    } else {
+      addCard.classList.add('hidden');
+    }
+
+    let permMsgParts = [];
+    if (!perms.uidEdit) permMsgParts.push('UID Edit');
+    if (!perms.removeStudent) permMsgParts.push('Remove');
+    if (!perms.addStudent) permMsgParts.push('Add Student');
+    setHtml('teacherStudentsPermNotice', permMsgParts.length > 0
+      ? `<div class="lock-banner">🔒 Admin നിലവിൽ <strong>${permMsgParts.join(', ')}</strong> എന്നീ ഓപ്ഷനുകൾ Disable ചെയ്തിരിക്കുകയാണ്.</div>`
+      : '');
+
+    const activeStudents = allStudents.filter(s =>
+      String(s.division || '').trim().toUpperCase() === String(teacherDiv).trim().toUpperCase() && !isStudentRemoved(s)
+    );
+
+    setText('teacherStudentsCountBadge', `Total Students: ${activeStudents.length}`);
+
+    let rowsHtml = '';
+    if (!teacherDiv) {
+      rowsHtml = `<tr><td colspan="7" style="color:#64748b; padding:14px;">നിങ്ങൾക്ക് അസൈൻ ചെയ്ത ക്ലാസ് കണ്ടെത്താനായില്ല.</td></tr>`;
+    } else if (activeStudents.length === 0) {
+      rowsHtml = `<tr><td colspan="7" style="color:#64748b; padding:14px;">ഈ ക്ലാസ്സിൽ വിദ്യാർത്ഥികളുടെ വിവരങ്ങൾ ചേർത്തിട്ടില്ല.</td></tr>`;
+    } else {
+      activeStudents.forEach((stu, idx) => {
+        const uidDisplay = stu.uid ? `<strong>${stu.uid}</strong>` : '<span style="color:#94a3b8;">Not Added</span>';
+        const genderNorm = String(stu.gender || stu.boyGirl || '').trim();
+        const uidBtn = perms.uidEdit
+          ? `<button type="button" class="btn-icon edit" onclick="openUidEditModal(${stu.rowIndex})">✏️ UID Edit</button>`
+          : `<button type="button" class="btn-icon edit" disabled title="Disabled by Admin">✏️ UID Edit</button>`;
+        const remBtn = perms.removeStudent
+          ? `<button type="button" class="btn-icon del" onclick="openRemoveStudentModal(${stu.rowIndex})">🚫 Remove</button>`
+          : `<button type="button" class="btn-icon del" disabled title="Disabled by Admin">🚫 Remove</button>`;
+
+        rowsHtml += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${stu.adNo || '-'}</strong></td>
+            <td style="text-align:left; padding-left:8px; font-weight:600;">${stu.name || '-'}</td>
+            <td>${uidDisplay}</td>
+            <td>${genderNorm || '-'}</td>
+            <td>${stu.category || '-'}</td>
+            <td style="white-space:nowrap;">${uidBtn} ${remBtn}</td>
+          </tr>`;
+      });
+    }
+    setHtml('teacherStudentsTableBody', rowsHtml);
+  }
+
+  function openUidEditModal(rowIndex) {
+    const cfg = getPortalControlConfig();
+    if (!cfg.studentPermissions.uidEdit) {
+      alert('UID Edit ഓപ്ഷൻ Admin Disable ചെയ്തിരിക്കുകയാണ്.');
+      return;
+    }
+    const list = (appData && appData.students) || [];
+    const stu = list.find(s => Number(s.rowIndex) === Number(rowIndex));
+    if (!stu) return;
+
+    setVal('uidEditRowIndex', stu.rowIndex);
+    setVal('uidEditDivision', stu.division || '');
+    setVal('uidEditStudentInfo', `${stu.name || ''} (Ad. No: ${stu.adNo || '-'})`);
+    const curUid = String(stu.uid || '').replace(/\D/g, '').slice(0, 12);
+    setVal('uidEditInput', curUid);
+
+    const errBox = document.getElementById('uidEditErrorBox');
+    const inp = document.getElementById('uidEditInput');
+    errBox.classList.add('hidden');
+    inp.classList.remove('input-error-border');
+
+    document.getElementById('uidEditModal').classList.remove('hidden');
+    inp.focus();
+  }
+
+  function closeUidEditModal() {
+    document.getElementById('uidEditModal').classList.add('hidden');
+  }
+
+  async function saveStudentUidUpdate() {
+    const rowIndex = toNum(document.getElementById('uidEditRowIndex').value);
+    const division = document.getElementById('uidEditDivision').value;
+    const uidVal = String(document.getElementById('uidEditInput').value || '').trim();
+
+    if (!isValid12DigitUid(uidVal)) {
+      document.getElementById('uidEditErrorBox').classList.remove('hidden');
+      document.getElementById('uidEditInput').classList.add('input-error-border');
+      alert('Error: UID നമ്പർ കൃത്യം 12 അക്കങ്ങൾ ഉണ്ടായിരിക്കണം! കുറവോ കൂടുതലോ പാടില്ല.');
+      return;
+    }
+
+    showLoader('UID അപ്ഡേറ്റ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('updateStudentUid', {
+        rowIndex,
+        division,
+        uid: uidVal,
+        userName: currentUser.name
+      });
+      closeUidEditModal();
+      alert(res.message || 'UID വിജയകരമായി അപ്ഡേറ്റ് ചെയ്തു.');
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('UID അപ്ഡേറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
+    }
+  }
+
+  function openRemoveStudentModal(rowIndex) {
+    const cfg = getPortalControlConfig();
+    if (!cfg.studentPermissions.removeStudent) {
+      alert('Remove Student ഓപ്ഷൻ Admin Disable ചെയ്തിരിക്കുകയാണ്.');
+      return;
+    }
+    const list = (appData && appData.students) || [];
+    const stu = list.find(s => Number(s.rowIndex) === Number(rowIndex));
+    if (!stu) return;
+
+    setVal('remStudentRowIndex', stu.rowIndex);
+    setVal('remStudentDivision', stu.division || '');
+    setVal('remStudentGender', stu.gender || stu.boyGirl || '');
+    setVal('remStudentName', stu.name || '');
+    setVal('remStudentAdNo', stu.adNo || '');
+    setVal('remStudentInfoDisplay', `${stu.name || ''} (Ad. No: ${stu.adNo || '-'} | ${stu.gender || stu.boyGirl || ''})`);
+    setVal('remReasonSelect', 'Left with TC');
+    setVal('remDateInput', (appData && appData.activeDate) || new Date().toISOString().slice(0, 10));
+    setVal('remAdmittedSchoolInput', '');
+    onRemoveReasonChange();
+
+    document.getElementById('removeStudentModal').classList.remove('hidden');
+  }
+
+  function closeRemoveStudentModal() {
+    document.getElementById('removeStudentModal').classList.add('hidden');
+  }
+
+  function onRemoveReasonChange() {
+    const reason = document.getElementById('remReasonSelect').value;
+    const schoolGrp = document.getElementById('remAdmittedSchoolGroup');
+    if (reason === 'Left with TC') {
+      schoolGrp.classList.remove('hidden');
+    } else {
+      schoolGrp.classList.add('hidden');
+      setVal('remAdmittedSchoolInput', '');
+    }
+  }
+
+  async function confirmRemoveStudent() {
+    const rowIndex = toNum(document.getElementById('remStudentRowIndex').value);
+    const division = document.getElementById('remStudentDivision').value;
+    const gender = document.getElementById('remStudentGender').value;
+    const stuName = document.getElementById('remStudentName').value;
+    const stuAdNo = document.getElementById('remStudentAdNo').value;
+    const reason = document.getElementById('remReasonSelect').value;
+    const dateOfLeaving = document.getElementById('remDateInput').value;
+    const admittedSchool = document.getElementById('remAdmittedSchoolInput').value.trim();
+
+    if (!dateOfLeaving) {
+      alert('ദയവായി Date of Leaving നൽകുക.');
+      return;
+    }
+    if (reason === 'Left with TC' && !admittedSchool) {
+      alert('Left with TC തിരഞ്ഞെടുത്തതിനാൽ Admitted School ടൈപ്പ് ചെയ്യുക.');
+      return;
+    }
+
+    showLoader('വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('removeStudentRecord', {
+        rowIndex,
+        division,
+        gender,
+        reason,
+        dateOfLeaving,
+        admittedSchool: reason === 'Left with TC' ? admittedSchool : '',
+        userName: currentUser.name
+      });
+
+      closeRemoveStudentModal();
+
+      // Send automatic WhatsApp message to Admin
+      const adminPhone = getAdminWhatsAppNumber();
+      let waMsg = `🚫 *STUDENT REMOVED - NOONMEAL*\n`;
+      waMsg += `🏫 *Class:* ${division}\n`;
+      waMsg += `👤 *Name:* ${stuName} (Ad. No: ${stuAdNo})\n`;
+      waMsg += `⚧ *Gender:* ${gender}\n`;
+      waMsg += `📌 *Status:* ${reason}\n`;
+      waMsg += `📅 *Date of Leaving:* ${formatDateDDMMYYYY(dateOfLeaving)}\n`;
+      if (reason === 'Left with TC') {
+        waMsg += `🏢 *Admitted School:* ${admittedSchool}\n`;
+      }
+      waMsg += `👨‍🏫 *Updated by:* ${currentUser.name || 'Class Teacher'}`;
+
+      const waUrl = adminPhone
+        ? `https://api.whatsapp.com/send?phone=${adminPhone}&text=${encodeURIComponent(waMsg)}`
+        : `https://api.whatsapp.com/send?text=${encodeURIComponent(waMsg)}`;
+      window.open(waUrl, '_blank');
+
+      alert(res.message || 'വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്യുകയും Class Strength കുറയ്ക്കുകയും ചെയ്തു.');
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('അപ്ഡേറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
+    }
+  }
+
+  async function submitAddNewStudent() {
+    const cfg = getPortalControlConfig();
+    if (!cfg.studentPermissions.addStudent) {
+      alert('Add Student ഓപ്ഷൻ Admin Disable ചെയ്തിരിക്കുകയാണ്.');
+      return;
+    }
+
+    const sortedCS = [...((appData && appData.classStrength) || [])].sort((a, b) => compareClassDivision(a.division, b.division));
+    const division = getTeacherDefaultDivision(sortedCS) || document.getElementById('divisionSelect').value || '';
+    const adNo = document.getElementById('newStuAdNo').value.trim();
+    const name = document.getElementById('newStuName').value.trim();
+    const uid = String(document.getElementById('newStuUid').value || '').trim();
+    const gender = document.getElementById('newStuGender').value;
+    const category = document.getElementById('newStuCategory').value;
+    const dateOfAdmission = document.getElementById('newStuAdmissionDate').value;
+
+    if (!division) { alert('ക്ലാസ് / ഡിവിഷൻ കണ്ടെത്താനായില്ല.'); return; }
+    if (!adNo) { alert('ദയവായി Ad. No നൽകുക.'); return; }
+    if (!name) { alert('ദയവായി വിദ്യാർത്ഥിയുടെ പേര് (Name) നൽകുക.'); return; }
+    if (uid !== '' && !isValid12DigitUid(uid)) {
+      document.getElementById('newStuUidErrorBox').classList.remove('hidden');
+      document.getElementById('newStuUid').classList.add('input-error-border');
+      alert('Error: UID നമ്പർ കൃത്യം 12 അക്കങ്ങൾ ഉണ്ടായിരിക്കണം! കുറവോ കൂടുതലോ പാടില്ല.');
+      return;
+    }
+    if (!dateOfAdmission) { alert('ദയവായി Date of Admission നൽകുക.'); return; }
+
+    showLoader('പുതിയ വിദ്യാർത്ഥിയെ സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('addNewStudentRecord', {
+        division,
+        adNo,
+        name,
+        uid,
+        gender,
+        category,
+        dateOfAdmission,
+        userName: currentUser.name
+      });
+      setVal('newStuAdNo', '');
+      setVal('newStuName', '');
+      setVal('newStuUid', '');
+      document.getElementById('newStuUidErrorBox').classList.add('hidden');
+      document.getElementById('newStuUid').classList.remove('input-error-border');
+      alert(res.message || 'പുതിയ വിദ്യാർത്ഥിയെ വിജയകരമായി ചേർത്തു.');
+      await loadDashboard();
+    } catch (err) {
+      hideLoader();
+      alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
+    }
+  }
+
+  function exportAllStudentsReport(format) {
+    if (!appData) return;
+    const allStudents = Array.isArray(appData.students) ? appData.students : [];
+    const activeStudents = allStudents
+      .filter(s => !isStudentRemoved(s) && /^[5678]/.test(String(s.division || '').trim()))
+      .sort((a, b) => {
+        const divCmp = compareClassDivision(a.division, b.division);
+        if (divCmp !== 0) return divCmp;
+        return toNum(a.slNo) - toNum(b.slNo);
+      });
+
+    if (activeStudents.length === 0) {
+      alert('ഡൗൺലോഡ് ചെയ്യാൻ 5 മുതൽ 8 വരെ ക്ലാസ്സുകളിലെ കുട്ടികളുടെ വിവരങ്ങൾ ലഭ്യമല്ല.');
+      return;
+    }
+
+    const divCounter = {};
+    const tableRows = activeStudents.map(stu => {
+      const div = String(stu.division || '').trim();
+      divCounter[div] = (divCounter[div] || 0) + 1;
+      return [
+        div,
+        divCounter[div],
+        stu.adNo || '-',
+        stu.name || '-',
+        stu.uid || '-',
+        stu.gender || stu.boyGirl || '-',
+        stu.category || '-'
+      ];
+    });
+
+    if (format === 'excel') {
+      const wsData = [
+        ['18027 - GHSS PANDIKKAD - STUDENTS LIST (CLASS 5 TO 8)'],
+        [],
+        ['Class', 'Sl No', 'Ad. No', 'Name', 'UID', 'Boy/Girl', 'Category'],
+        ...tableRows
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      ws['!cols'] = [
+        { wch: 10 },
+        { wch: 8 },
+        { wch: 12 },
+        { wch: 30 },
+        { wch: 18 },
+        { wch: 12 },
+        { wch: 14 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Students_5_to_8');
+      XLSX.writeFile(wb, `Students_List_Class_5_to_8.xlsx`);
+    } else {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      doc.setFontSize(13);
+      doc.text('18027 - GHSS PANDIKKAD - STUDENTS LIST (CLASS 5 TO 8)', 14, 15);
+      doc.setFontSize(9.5);
+      doc.text(`Total Students: ${tableRows.length}`, 14, 21);
+
+      doc.autoTable({
+        startY: 25,
+        head: [['Class', 'Sl No', 'Ad. No', 'Name', 'UID', 'Boy/Girl', 'Category']],
+        body: tableRows,
+        theme: 'grid',
+        styles: { fontSize: 8.5, cellPadding: 2 },
+        headStyles: { fillColor: [0, 107, 94] },
+        columnStyles: {
+          0: { cellWidth: 16, halign: 'center' },
+          1: { cellWidth: 14, halign: 'center' },
+          2: { cellWidth: 20, halign: 'center' },
+          3: { cellWidth: 56 },
+          4: { cellWidth: 32, halign: 'center' },
+          5: { cellWidth: 20, halign: 'center' },
+          6: { cellWidth: 24, halign: 'center' }
+        }
+      });
+      doc.save('Students_List_Class_5_to_8.pdf');
+    }
+  }
+
   function shareWhatsAppReport(mode) {
     if (!appData) return;
     const targetDate = (mode === 'selected') ? (document.getElementById('finalDateSelect').value || appData.activeDate) : appData.activeDate;
@@ -1550,8 +2450,11 @@
     const activeDate = appData.activeDate || new Date().toISOString().slice(0, 10);
     const activeMonth = activeDate.slice(0, 7);
 
-    setVal('entryDateDisplay', appData.displayDate || activeDate);
-    setText('todayBadge', activeDate);
+    applyTeacherNavigationConfig();
+
+    const dateWithDayText = formatDateWithEnglishDay(activeDate, appData.displayDate || formatDateDDMMYYYY(activeDate));
+    setVal('entryDateDisplay', dateWithDayText);
+    setText('todayBadge', dateWithDayText);
 
     setHtml('pendingList', pendingDivs.length === 0
       ? '<span class="badge badge-done">✅ എല്ലാ ഡിവിഷനുകളും എൻട്രി പൂർത്തിയാക്കി!</span>'
@@ -1586,6 +2489,7 @@
     onDivisionChange(false);
 
     if (isAdminUser()) {
+      renderAdminControlPanels();
       renderAdminDivisionTable();
       const ts = appData.todaySummary || { boys: 0, girls: 0, total: 0 };
       setText('sumBoys', ts.boys);
@@ -1616,6 +2520,8 @@
     } else {
       renderGuestDivisionTable();
     }
+
+    renderStudentsPage();
 
     const adminDateSel = document.getElementById('adminDateSelect');
     const prevAdmDate = adminDateSel.value;
@@ -1727,11 +2633,6 @@
     renderSupplementaryAttendanceTable(selectedMonth);
   }
 
-  // =========================================================
-  // SUPPLEMENTARY ATTENDANCE (DIVISION-WISE MILK & EGG)
-  // Col 1: Division | Col 2-9 (8 cols): Milk | Col 10: Blank | Col 11-14 (4 cols): Egg
-  // Bottom Row: Total | Below Total: Expenditure Qty (Litre for Milk, Nos for Egg)
-  // =========================================================
   function getExpenditureDailyQtyForItem(isoDate, targetItemLower) {
     if (!isoDate || !appData || !Array.isArray(appData.expenditures)) return 0;
     let totalQty = 0;
@@ -2112,11 +3013,12 @@
 
   function extractPaymentStatusFromRecord(item) {
     const rawStatus = String(item.paymentStatus || item.status || '').trim().toLowerCase();
-    if (rawStatus === 'unpaid') return 'Unpaid';
     if (rawStatus === 'paid') return 'Paid';
+    if (rawStatus === 'unpaid') return 'Unpaid';
     const det = String(item.details || '');
+    if (/\[PAID\]/i.test(det)) return 'Paid';
     if (/\[UNPAID\]/i.test(det)) return 'Unpaid';
-    return 'Paid';
+    return 'Unpaid';
   }
 
   function stripPaymentTagFromDetails(detailsStr) {
@@ -2154,7 +3056,6 @@
     }
   }
 
-  // EXPENDITURE & ACTUAL EXPENSE LOGIC
   function onExpenseItemDropdownChange(prefix) {
     const selVal = document.getElementById(prefix + 'ItemSelect').value;
     const otherGroup = document.getElementById(prefix + 'OtherItemGroup');
@@ -2456,6 +3357,50 @@
     XLSX.writeFile(wb, `${expenseType}_${catLabels[category]}_${selectedMonth}.xlsx`);
   }
 
+  async function onActualRowStatusChange(rowIndex, newStatus) {
+    const list = (appData && appData.actualExpenses) || [];
+    const rawTarget = list.find(x => Number(x.rowIndex) === Number(rowIndex));
+    if (!rawTarget) return;
+    const target = normalizeExpenseRecord(rawTarget);
+
+    let combinedDetails = target.details || '';
+    if (target.quantity > 0 && target.rate > 0) {
+      const unit = getQtyRateUnitHint(target.item);
+      const qtyStr = unit ? `${target.quantity} ${unit}` : `${target.quantity}`;
+      const qrTag = `Qty: ${qtyStr}, Rate: ₹${target.rate.toFixed(2)}`;
+      combinedDetails = combinedDetails ? `${qrTag} - ${combinedDetails}` : qrTag;
+    }
+    if (newStatus === 'Unpaid') {
+      combinedDetails = combinedDetails ? `${combinedDetails} [UNPAID]` : '[UNPAID]';
+    } else {
+      combinedDetails = combinedDetails ? `${combinedDetails} [PAID]` : '[PAID]';
+    }
+
+    // Immediate local UI update
+    rawTarget.paymentStatus = newStatus;
+    rawTarget.details = combinedDetails;
+    renderExpenseTable('actual');
+
+    try {
+      await callApi('saveExpenseRecord', {
+        expenseType: 'actual',
+        rowIndex: Number(rowIndex),
+        date: target.date,
+        voucherNo: '',
+        item: target.item,
+        quantity: target.quantity || '',
+        rate: target.rate || '',
+        details: combinedDetails,
+        amount: toNum(target.amount),
+        paymentStatus: newStatus,
+        userName: currentUser.name
+      });
+    } catch (err) {
+      console.warn('Status sync error:', err);
+      alert('Status അപ്ഡേറ്റ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.');
+    }
+  }
+
   function renderExpenseTable(expenseType) {
     if (!isAdminUser() || !appData) return;
     const prefix = expenseType === 'actual' ? 'act' : 'exp';
@@ -2478,15 +3423,18 @@
         const amt = toNum(item.amount);
         totalSpent += amt;
         if (isActual) {
-          if (item.paymentStatus === 'Unpaid') totalUnpaid += amt;
-          else totalPaid += amt;
+          if (item.paymentStatus === 'Paid') totalPaid += amt;
+          else totalUnpaid += amt;
         }
         const itemDisplay = formatExpenseItemHtml(item);
 
         const statusCellHtml = isActual
-          ? `<td>${item.paymentStatus === 'Unpaid'
-              ? '<span class="status-badge-unpaid">Unpaid</span>'
-              : '<span class="status-badge-paid">Paid</span>'}</td>`
+          ? `<td>
+              <select class="act-status-select ${item.paymentStatus === 'Paid' ? 'is-paid' : 'is-unpaid'}" onchange="onActualRowStatusChange(${item.rowIndex}, this.value)">
+                <option value="Unpaid" ${item.paymentStatus !== 'Paid' ? 'selected' : ''}>Unpaid</option>
+                <option value="Paid" ${item.paymentStatus === 'Paid' ? 'selected' : ''}>Paid</option>
+              </select>
+            </td>`
           : '';
 
         const transferBtnHtml = isActual
@@ -2535,9 +3483,7 @@
     renderCategoryBreakdowns(expenseType, entries);
   }
 
-  // =========================================================
-  // VIEW 8: YEARLY ABSTRACT (MONTHLY CREDIT STATUS & FY ABSTRACT)
-  // =========================================================
+  // VIEW 8: YEARLY ABSTRACT
   function getFinancialYearForMonth(ym) {
     if (!ym || !ym.includes('-')) {
       const now = new Date();
@@ -2930,7 +3876,6 @@
     document.getElementById('absManualExpInput').focus();
   }
 
-  // OTHER INCOME & OTHER EXPENSE FOR FINANCIAL YEAR ABSTRACT
   function saveOtherAdjustment() {
     const fy = document.getElementById('absFinYearSelect').value;
     if (!fy) return;
@@ -3229,7 +4174,6 @@
     setText('absYearlyTotalUpdatedBalance', formatCurrency(data.totalUpdatedAmount));
   }
 
-  // SEPARATE PDF & EXCEL EXPORTS FOR BOTH TABLES IN YEARLY ABSTRACT
   function exportAbstractTable1(format) {
     const selMonth = document.getElementById('absMonthSelect').value;
     if (!selMonth) { alert('മാസം തിരഞ്ഞെടുക്കുക.'); return; }
@@ -3416,9 +4360,7 @@
 
     setVal(prefix + 'EditRowIndex', target.rowIndex);
     setVal(prefix + 'DateInput', target.date);
-    if (expenseType === 'actual') {
-      setVal('actPaymentStatusSelect', target.paymentStatus || 'Paid');
-    } else {
+    if (expenseType !== 'actual') {
       setVal(prefix + 'VoucherInput', target.voucherNo || '');
     }
     setVal(prefix + 'DetailsInput', target.details || '');
@@ -3454,9 +4396,7 @@
   function resetExpenseForm(prefix) {
     const isAct = prefix === 'act';
     setVal(prefix + 'EditRowIndex', '');
-    if (isAct) {
-      setVal('actPaymentStatusSelect', 'Paid');
-    } else {
+    if (!isAct) {
       setVal(prefix + 'VoucherInput', '');
     }
     setVal(prefix + 'ItemSelect', 'Grocery');
@@ -3482,9 +4422,19 @@
     const qtyVal = toNum(document.getElementById(prefix + 'QtyInput').value);
     const rateVal = toNum(document.getElementById(prefix + 'RateInput').value);
     let amount = toNum(document.getElementById(prefix + 'AmountInput').value);
-    const paymentStatus = expenseType === 'actual'
-      ? (document.getElementById('actPaymentStatusSelect').value || 'Paid')
-      : '';
+
+    // Preserve existing status on edit or default to Unpaid on new Actual Expense
+    let paymentStatus = '';
+    if (expenseType === 'actual') {
+      paymentStatus = 'Unpaid';
+      if (editRowIndex) {
+        const list = (appData && appData.actualExpenses) || [];
+        const existingRec = list.find(x => Number(x.rowIndex) === Number(editRowIndex));
+        if (existingRec) {
+          paymentStatus = extractPaymentStatusFromRecord(existingRec);
+        }
+      }
+    }
 
     if (!dateVal) { alert('ദയവായി തീയതി (Date) തിരഞ്ഞെടുക്കുക.'); return; }
     let finalItemName = selectedItem;
@@ -3507,8 +4457,12 @@
       combinedDetails = details ? `${qrTag} - ${details}` : qrTag;
     }
 
-    if (expenseType === 'actual' && paymentStatus === 'Unpaid') {
-      combinedDetails = combinedDetails ? `${combinedDetails} [UNPAID]` : '[UNPAID]';
+    if (expenseType === 'actual') {
+      if (paymentStatus === 'Paid') {
+        combinedDetails = combinedDetails ? `${combinedDetails} [PAID]` : '[PAID]';
+      } else {
+        combinedDetails = combinedDetails ? `${combinedDetails} [UNPAID]` : '[UNPAID]';
+      }
     }
 
     if (amount <= 0) { alert('ദയവായി ശരിയായ തുക നൽകുക.'); return; }
@@ -3589,12 +4543,12 @@
       const amt = toNum(item.amount);
       totalAmt += amt;
       if (isActual) {
-        if (item.paymentStatus === 'Unpaid') totalUnpaidAmt += amt;
-        else totalPaidAmt += amt;
+        if (item.paymentStatus === 'Paid') totalPaidAmt += amt;
+        else totalUnpaidAmt += amt;
         return [
           formatDateDDMMYYYY(item.date),
           formatExpenseItemWithQtyRate(item),
-          item.paymentStatus || 'Paid',
+          item.paymentStatus || 'Unpaid',
           amt.toFixed(2)
         ];
       }
@@ -3919,9 +4873,11 @@
               rate: toNum(cols[8])
             });
           } else if (sec === 'ACTUAL_EXPENSE') {
-            const st = (cols[9] && String(cols[9]).trim().toLowerCase() === 'unpaid') ? 'Unpaid' : 'Paid';
+            const st = (cols[9] && String(cols[9]).trim().toLowerCase() === 'paid') ? 'Paid' : 'Unpaid';
             let det = cols[4] || '';
-            if (st === 'Unpaid' && !/\[UNPAID\]/i.test(det)) {
+            if (st === 'Paid' && !/\[PAID\]/i.test(det)) {
+              det = det ? `${det} [PAID]` : '[PAID]';
+            } else if (st === 'Unpaid' && !/\[UNPAID\]/i.test(det)) {
               det = det ? `${det} [UNPAID]` : '[UNPAID]';
             }
             parsedBackup.actualExpenses.push({
@@ -3951,9 +4907,9 @@
             if (ym) {
               if (!restoredAbstract.creditManualMonths) restoredAbstract.creditManualMonths = {};
               restoredAbstract.creditManualMonths[ym] = {
-                expenditure: cols[2] !== '' && cols[2] !== undefined ? toNum(cols[2]) : '',
-                milkAllowed: cols[3] !== '' && cols[3] !== undefined ? toNum(cols[3]) : '',
-                eggAllowed: cols[4] !== '' && cols[4] !== undefined ? toNum(cols[4]) : ''
+                expenditure: cols[2] !== '' ? toNum(cols[2]) : '',
+                milkAllowed: cols[3] !== '' ? toNum(cols[3]) : '',
+                eggAllowed: cols[4] !== '' ? toNum(cols[4]) : ''
               };
             }
           } else if (sec === 'ABSTRACT_OLD_BALANCE') {
@@ -3978,14 +4934,14 @@
               }
               const adjId = cols[2] || ('adj_' + Date.now() + '_' + idx);
               const existingIdx = restoredAbstract.otherAdjustments[fy].findIndex(x => String(x.id) === String(adjId));
-              const recObj = {
+              const obj = {
                 id: adjId,
                 type: cols[3] || 'Other Income',
                 description: cols[4] || '',
                 amount: toNum(cols[5])
               };
-              if (existingIdx !== -1) restoredAbstract.otherAdjustments[fy][existingIdx] = recObj;
-              else restoredAbstract.otherAdjustments[fy].push(recObj);
+              if (existingIdx !== -1) restoredAbstract.otherAdjustments[fy][existingIdx] = obj;
+              else restoredAbstract.otherAdjustments[fy].push(obj);
             }
           } else if (sec === 'ABSTRACT_UPDATED_ROW') {
             hasAbstractRows = true;
@@ -3994,7 +4950,7 @@
             if (fy && rKey) {
               if (!restoredAbstract.updatedRows) restoredAbstract.updatedRows = {};
               if (!restoredAbstract.updatedRows[fy]) restoredAbstract.updatedRows[fy] = {};
-              restoredAbstract.updatedRows[fy][rKey] = (cols[3] === '1' || String(cols[3]).toLowerCase() === 'true');
+              restoredAbstract.updatedRows[fy][rKey] = true;
             }
           }
         });
@@ -4003,228 +4959,325 @@
           saveAbstractLocalStore(restoredAbstract);
         }
 
-        showLoader('Backup ഡാറ്റ അപ്‌ലോഡ് ചെയ്യുന്നു...');
-        try {
-          const res = await callApi('restoreBackupData', {
-            backup: parsedBackup,
-            abstractData: restoredAbstract,
-            userName: currentUser.name
-          });
-          if (res && res.success) {
-            alert(res.message || 'Backup വിജയകരമായി റീസ്റ്റോർ ചെയ്തു!');
-            fileInput.value = '';
-            await loadDashboard();
-            return;
-          }
-        } catch (apiErr) {
-          console.warn('Backend restoreBackupData fallback:', apiErr);
+        const totalRecords = parsedBackup.classStrength.length + parsedBackup.dailyAttendance.length +
+          parsedBackup.finalStrength.length + parsedBackup.expenditures.length + parsedBackup.actualExpenses.length;
+
+        if (totalRecords === 0 && !parsedBackup.allowedRates && !hasAbstractRows) {
+          alert('തിരഞ്ഞെടുത്ത CSV ഫയലിൽ സാധുവായ Backup ഡാറ്റ കണ്ടെത്താനായില്ല.');
+          return;
         }
 
-        if (parsedBackup.classStrength.length) appData.classStrength = parsedBackup.classStrength;
-        if (parsedBackup.allowedRates) appData.allowedRates = parsedBackup.allowedRates;
-        if (parsedBackup.expenditures.length) {
-          appData.expenditures = parsedBackup.expenditures.map((x, i) => ({ ...x, rowIndex: i + 2 }));
-        }
-        if (parsedBackup.actualExpenses.length) {
-          appData.actualExpenses = parsedBackup.actualExpenses.map((x, i) => ({ ...x, rowIndex: i + 2 }));
-        }
-        parsedBackup.dailyAttendance.forEach(d => {
-          if (!appData.attendanceByDate[d.date]) appData.attendanceByDate[d.date] = {};
-          appData.attendanceByDate[d.date][d.division] = { boys: d.boys, girls: d.girls, total: d.total };
-        });
-        parsedBackup.finalStrength.forEach(f => {
-          if (!appData.finalByDateDiv[f.date]) appData.finalByDateDiv[f.date] = {};
-          appData.finalByDateDiv[f.date][f.division] = f;
-        });
-
-        renderAll();
-        hideLoader();
+        showLoader('Backup ഡാറ്റ റീസ്റ്റോർ ചെയ്യുന്നു...');
+        const res = await callApi('restoreFullBackup', { backup: parsedBackup, userName: currentUser.name });
         fileInput.value = '';
-        alert('CSV ഫയലിലെ വിവരങ്ങൾ ആപ്പിൽ ലോഡ് ചെയ്തിട്ടുണ്ട്.');
+        alert((res && res.message) ? res.message : 'Backup ഡാറ്റ വിജയകരമായി റീസ്റ്റോർ ചെയ്തു.');
+        await loadDashboard();
       } catch (err) {
         hideLoader();
-        alert('CSV ഫയൽ വായിക്കുന്നതിൽ പിശക് സംഭവിച്ചു: ' + err.message);
+        alert('CSV ഫയൽ റീസ്റ്റോർ ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: ' + (err.message || ''));
       }
     };
     reader.readAsText(file);
   }
 
-  // EXISTING ADMIN & ENTRY FUNCTIONS
-  function buildFinalClass5to8Table(title, headerBg, rowHighlightBg, dateFinalMap, type) {
-    const classes = ['5', '6', '7', '8'];
-    let sumB = 0, sumG = 0, sumT = 0, rowsHtml = '';
-    const divEntries = Object.entries(dateFinalMap || {}).filter(([d]) => String(d).trim() !== 'ALL');
-    const allRec = (dateFinalMap && dateFinalMap['ALL']) || null;
-    function getF(rec) {
-      if (!rec) return { b: 0, g: 0, t: 0 };
-      if (type === 'nm') { const b = toNum(rec.nmBoys), g = toNum(rec.nmGirls); return { b, g, t: rec.nmTotal !== '' ? toNum(rec.nmTotal) : b + g }; }
-      if (type === 'milk') { const b = toNum(rec.milkBoys), g = toNum(rec.milkGirls); return { b, g, t: rec.milkTotal !== '' ? toNum(rec.milkTotal) : b + g }; }
-      const b = toNum(rec.eggBoys), g = toNum(rec.eggGirls); return { b, g, t: rec.eggTotal !== '' ? toNum(rec.eggTotal) : b + g };
+  // DAILY ENTRY & FINAL ATTENDANCE
+  function onDivisionChange(fromEditBtn = false) {
+    if (!appData) return;
+    if (!fromEditBtn) isEditingExistingEntry = false;
+    const div = document.getElementById('divisionSelect').value;
+    const cs = (appData.classStrength || []).find(c => c.division === div);
+    const saved = (appData.submittedMap || {})[div];
+    const boysEl = document.getElementById('boysInput'), girlsEl = document.getElementById('girlsInput');
+
+    if (cs) {
+      setText('divMaxInfo', `Noonmeal Strength — Boys: ${cs.boys}, Girls: ${cs.girls}, Total: ${cs.total}`);
+      setText('maxBoysHint', `(Max ${cs.boys})`);
+      setText('maxGirlsHint', `(Max ${cs.girls})`);
+    } else {
+      setText('divMaxInfo', '');
+      setText('maxBoysHint', '');
+      setText('maxGirlsHint', '');
     }
-    classes.forEach(c => {
-      let cb = 0, cg = 0, ct = 0;
-      divEntries.forEach(([d, r]) => { if (String(d).trim().startsWith(c)) { const v = getF(r); cb += v.b; cg += v.g; ct += v.t; } });
-      sumB += cb; sumG += cg; sumT += ct;
-      rowsHtml += `<tr><td style="font-weight:700;">Class ${c}</td><td>${cb}</td><td>${cg}</td><td style="font-weight:700;">${ct}</td></tr>`;
-    });
-    if (divEntries.length === 0 && allRec) { const v = getF(allRec); sumB = v.b; sumG = v.g; sumT = v.t; }
-    return `<div class="sub-heading">${title}</div><table><thead><tr><th style="background:${headerBg};">Class</th><th style="background:${headerBg};">Boys</th><th style="background:${headerBg};">Girls</th><th style="background:${headerBg};">Total</th></tr></thead><tbody>${rowsHtml}<tr style="background:${rowHighlightBg}; font-weight:700;"><td>Total (5–8)</td><td>${sumB}</td><td>${sumG}</td><td>${sumT}</td></tr></tbody></table>`;
+
+    if (saved) { setVal('boysInput', saved.boys); setVal('girlsInput', saved.girls); }
+    else { setVal('boysInput', ''); setVal('girlsInput', ''); }
+
+    const lockedForGuest = !isAdminUser() && saved && isTeacherEditCurrentlyLocked() && !isEditingExistingEntry;
+    boysEl.disabled = lockedForGuest;
+    girlsEl.disabled = lockedForGuest;
+    document.getElementById('submitAttendanceBtn').disabled = lockedForGuest;
+    setText('submitAttendanceBtn', lockedForGuest ? 'Editing Not Available (Disabled by admin)' : (saved ? 'ഹാജർ അപ്ഡേറ്റ് ചെയ്യുക' : 'ഹാജർ സേവ് ചെയ്യുക'));
+    enforceStrengthLimit();
   }
 
-  function renderAdminClass5to8Tables(selDate) {
-    const map = ((appData && appData.finalByDateDiv) || {})[selDate] || {};
-    setHtml('adminClass5to8Tables',
-      buildFinalClass5to8Table(`1. Total Noonmeal Attendance (Class 5-8) - ${selDate}`, '#006b5e', '#d9efe9', map, 'nm') +
-      buildFinalClass5to8Table(`2. Milk Attendance (Class 5-8) - ${selDate}`, '#0277bd', '#e1f5fe', map, 'milk') +
-      buildFinalClass5to8Table(`3. Egg Attendance (Class 5-8) - ${selDate}`, '#e65100', '#fff3e0', map, 'egg'));
+  function enforceStrengthLimit() {
+    if (!appData) return;
+    const div = document.getElementById('divisionSelect').value;
+    const cs = (appData.classStrength || []).find(c => c.division === div);
+    const boysEl = document.getElementById('boysInput');
+    const girlsEl = document.getElementById('girlsInput');
+    const submitBtn = document.getElementById('submitAttendanceBtn');
+
+    const rawB = boysEl.value === '' ? 0 : toNum(boysEl.value);
+    const rawG = girlsEl.value === '' ? 0 : toNum(girlsEl.value);
+
+    const maxB = cs ? toNum(cs.boys) : Infinity;
+    const maxG = cs ? toNum(cs.girls) : Infinity;
+
+    const boysExceeded = cs && rawB > maxB;
+    const girlsExceeded = cs && rawG > maxG;
+
+    boysEl.classList.toggle('input-error-border', boysExceeded);
+    girlsEl.classList.toggle('input-error-border', girlsExceeded);
+
+    const alertBox = document.getElementById('limitAlertBox');
+    if (boysExceeded || girlsExceeded) {
+      setText('limitAlertText', 'Check your Attendance');
+      alertBox.classList.remove('hidden');
+      if (submitBtn) submitBtn.disabled = true;
+    } else {
+      alertBox.classList.add('hidden');
+      const saved = (appData.submittedMap || {})[div];
+      const lockedForGuest = !isAdminUser() && saved && isTeacherEditCurrentlyLocked() && !isEditingExistingEntry;
+      if (submitBtn) submitBtn.disabled = lockedForGuest;
+    }
+
+    setVal('totalEntryDisplay', rawB + rawG);
+  }
+
+  async function submitAttendance() {
+    const division = document.getElementById('divisionSelect').value;
+    const boysVal = document.getElementById('boysInput').value;
+    const girlsVal = document.getElementById('girlsInput').value;
+    if (!division || boysVal === '' || girlsVal === '') { alert('Boys, Girls എണ്ണം നൽകുക.'); return; }
+
+    const boys = toNum(boysVal);
+    const girls = toNum(girlsVal);
+    const cs = (appData.classStrength || []).find(c => c.division === division);
+    if (cs && (boys > toNum(cs.boys) || girls > toNum(cs.girls))) {
+      enforceStrengthLimit();
+      alert('Check your Attendance');
+      return;
+    }
+
+    showLoader('സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('submitDailyAttendance', { division, boys, girls, userName: currentUser.name, userRole: currentUser.role });
+      isEditingExistingEntry = false;
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) { hideLoader(); alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.'); }
+  }
+
+  function renderFinalAttendanceDetails() {
+    if (!appData) return;
+    const selectedDate = document.getElementById('finalDateSelect').value;
+    const container = document.getElementById('finalDetailsContainer');
+    const dateDivMap = (appData.attendanceByDate || {})[selectedDate] || {};
+    const dateFinalMap = (appData.finalByDateDiv || {})[selectedDate] || {};
+    const sortedCS = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
+
+    if (!isAdminUser()) {
+      const teacherDiv = getTeacherDefaultDivision(sortedCS);
+      const targetDivs = teacherDiv ? [teacherDiv] : sortedCS.map(c => c.division);
+      let html = '';
+
+      targetDivs.forEach(div => {
+        const csRec = sortedCS.find(c => String(c.division || '').trim() === String(div).trim());
+        const dailyRec = dateDivMap[div];
+        const finalRec = dateFinalMap[div];
+
+        const csBoys = csRec ? toNum(csRec.boys) : '-';
+        const csGirls = csRec ? toNum(csRec.girls) : '-';
+        const csTotal = csRec ? (toNum(csRec.total) || (toNum(csRec.boys) + toNum(csRec.girls))) : '-';
+
+        const hasSavedPresent = dailyRec && (dailyRec.boys !== '' && dailyRec.boys !== undefined && dailyRec.boys !== null || dailyRec.girls !== '' && dailyRec.girls !== undefined && dailyRec.girls !== null);
+        const savedB = hasSavedPresent ? toNum(dailyRec.boys) : '-';
+        const savedG = hasSavedPresent ? toNum(dailyRec.girls) : '-';
+        const savedT = hasSavedPresent ? (dailyRec.total !== '' && dailyRec.total !== undefined ? toNum(dailyRec.total) : (toNum(dailyRec.boys) + toNum(dailyRec.girls))) : '-';
+
+        const hasFinalNm = finalRec && (finalRec.nmBoys !== '' && finalRec.nmBoys !== undefined && finalRec.nmBoys !== null || finalRec.nmGirls !== '' && finalRec.nmGirls !== undefined && finalRec.nmGirls !== null);
+        const nmB = hasFinalNm ? toNum(finalRec.nmBoys) : '-';
+        const nmG = hasFinalNm ? toNum(finalRec.nmGirls) : '-';
+        const nmT = hasFinalNm ? (finalRec.nmTotal !== '' && finalRec.nmTotal !== undefined ? toNum(finalRec.nmTotal) : (toNum(finalRec.nmBoys) + toNum(finalRec.nmGirls))) : '-';
+
+        const mB = finalRec ? toNum(finalRec.milkBoys) : 0;
+        const mG = finalRec ? toNum(finalRec.milkGirls) : 0;
+        const mT = finalRec ? (finalRec.milkTotal !== '' && finalRec.milkTotal !== undefined ? toNum(finalRec.milkTotal) : (mB + mG)) : 0;
+
+        const eB = finalRec ? toNum(finalRec.eggBoys) : 0;
+        const eG = finalRec ? toNum(finalRec.eggGirls) : 0;
+        const eT = finalRec ? (finalRec.eggTotal !== '' && finalRec.eggTotal !== undefined ? toNum(finalRec.eggTotal) : (eB + eG)) : 0;
+
+        let extraRowsHtml = '';
+        if (finalRec && mT > 0) {
+          extraRowsHtml += `
+            <tr style="background:#e1f5fe;">
+              <td style="text-align:left; padding-left:10px; font-weight:600; color:#038803;">Milk Attendance</td>
+              <td>${mB}</td>
+              <td>${mG}</td>
+              <td style="font-weight:700; color:#038803;">${mT}</td>
+            </tr>`;
+        }
+        if (finalRec && eT > 0) {
+          extraRowsHtml += `
+            <tr style="background:#fff3fb;">
+              <td style="text-align:left; padding-left:10px; font-weight:600; color:#6d0449;">Egg Attendance</td>
+              <td>${eB}</td>
+              <td>${eG}</td>
+              <td style="font-weight:700; color:#6d0449;">${eT}</td>
+            </tr>`;
+        }
+
+        html += `
+          <div class="teacher-final-class-banner">
+            <span>🏫 Class ${div}</span>
+            <span style="font-size:0.82rem; font-weight:600; opacity:0.9;">${formatDateDDMMYYYY(selectedDate)}</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="teacher-final-table">
+              <thead>
+                <tr>
+                  <th style="text-align:left; padding-left:10px;">വിഭാഗം (Category)</th>
+                  <th style="width:18%;">Boys</th>
+                  <th style="width:18%;">Girls</th>
+                  <th style="width:20%;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align:left; padding-left:10px; font-weight:600;">Class Noonmeal Strength</td>
+                  <td>${csBoys}</td>
+                  <td>${csGirls}</td>
+                  <td style="font-weight:700;">${csTotal}</td>
+                </tr>
+                <tr style="background:#f8fafc;">
+                  <td style="text-align:left; padding-left:10px; font-weight:600; color:#0369a1;">Saved Present</td>
+                  <td>${savedB}</td>
+                  <td>${savedG}</td>
+                  <td style="font-weight:700; color:#0369a1;">${savedT}</td>
+                </tr>
+                <tr style="background:#ffe8e1;">
+                  <td style="text-align:left; padding-left:10px; font-weight:700; color:#ef3c05;">Noonmeal Present</td>
+                  <td>${nmB}</td>
+                  <td>${nmG}</td>
+                  <td style="font-weight:700; color:#ef3c05;">${nmT}</td>
+                </tr>
+                ${extraRowsHtml}
+              </tbody>
+            </table>
+          </div>`;
+      });
+
+      container.innerHTML = html || '<p style="color:#666; padding:10px;">ഈ തീയതിയിൽ വിവരങ്ങൾ ലഭ്യമല്ല.</p>';
+      return;
+    }
+
+    let html = '', gNmB = 0, gNmG = 0, gNmT = 0, gMilkB = 0, gMilkG = 0, gMilkT = 0, gEggB = 0, gEggG = 0, gEggT = 0, hasData = false;
+    sortedCS.forEach(cls => {
+      const f = dateFinalMap[cls.division];
+      if (f) {
+        hasData = true;
+        const nb = toNum(f.nmBoys), ng = toNum(f.nmGirls), nt = f.nmTotal !== '' ? toNum(f.nmTotal) : (nb + ng);
+        const mb = toNum(f.milkBoys), mg = toNum(f.milkGirls), mt = f.milkTotal !== '' ? toNum(f.milkTotal) : (mb + mg);
+        const eb = toNum(f.eggBoys), eg = toNum(f.eggGirls), et = f.eggTotal !== '' ? toNum(f.eggTotal) : (eb + eg);
+        gNmB += nb; gNmG += ng; gNmT += nt; gMilkB += mb; gMilkG += mg; gMilkT += mt; gEggB += eb; gEggG += eg; gEggT += et;
+        html += `<tr><td><strong>${cls.division}</strong></td><td>${nb}</td><td>${ng}</td><td><strong>${nt}</strong></td><td>${mt || '-'}</td><td>${et || '-'}</td></tr>`;
+      }
+    });
+    if (!hasData && dateFinalMap['ALL']) {
+      const all = dateFinalMap['ALL']; hasData = true;
+      gNmB = toNum(all.nmBoys); gNmG = toNum(all.nmGirls); gNmT = toNum(all.nmTotal);
+      gMilkB = toNum(all.milkBoys); gMilkG = toNum(all.milkGirls); gMilkT = toNum(all.milkTotal);
+      gEggB = toNum(all.eggBoys); gEggG = toNum(all.eggGirls); gEggT = toNum(all.eggTotal);
+    }
+    container.innerHTML = hasData
+      ? `<div style="overflow-x:auto;"><table><thead><tr><th>Div</th><th>NM B</th><th>NM G</th><th>NM Tot</th><th>Milk</th><th>Egg</th></tr></thead><tbody>${html}<tr style="background:#d9efe9; font-weight:700;"><td>Total</td><td>${gNmB}</td><td>${gNmG}</td><td>${gNmT}</td><td>${gMilkT}</td><td>${gEggT}</td></tr></tbody></table></div>`
+      : '<p style="color:#666;">ഈ തീയതിയിൽ Final_Strength ഡാറ്റ ലഭ്യമല്ല.</p>';
+    renderDivisionWiseUpdateInputs(selectedDate);
+  }
+
+  function renderDivisionWiseUpdateInputs(selectedDate) {
+    if (!isAdminUser()) return;
+    const container = document.getElementById('divisionWiseUpdateList');
+    const sortedCS = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
+    const dateFinalMap = (appData.finalByDateDiv || {})[selectedDate] || {};
+    const dateDailyMap = (appData.attendanceByDate || {})[selectedDate] || {};
+    let html = '';
+    sortedCS.forEach(cls => {
+      const div = cls.division, f = dateFinalMap[div], d = dateDailyMap[div];
+      const bVal = f ? f.nmBoys : (d ? d.boys : ''), gVal = f ? f.nmGirls : (d ? d.girls : '');
+      html += `<div class="div-row-card" data-div="${div}"><div class="div-row-header"><span>Class ${div}</span><span style="font-size:0.75rem; color:#64748b;">Max: ${cls.boys}B / ${cls.girls}G</span></div><div class="grid-3"><div><label>Boys</label><input type="number" class="div-nm-b" value="${bVal}" oninput="recalcDivCardTotal(this)"></div><div><label>Girls</label><input type="number" class="div-nm-g" value="${gVal}" oninput="recalcDivCardTotal(this)"></div><div><label>Total</label><input type="number" class="div-nm-t" readonly value="${toNum(bVal) + toNum(gVal)}"></div></div></div>`;
+    });
+    container.innerHTML = html;
+  }
+
+  function recalcDivCardTotal(el) {
+    const card = el.closest('.div-row-card');
+    card.querySelector('.div-nm-t').value = toNum(card.querySelector('.div-nm-b').value) + toNum(card.querySelector('.div-nm-g').value);
+  }
+
+  async function submitBulkDivisionsToFinalStrength() {
+    const selectedDate = document.getElementById('finalDateSelect').value;
+    const cards = document.querySelectorAll('#divisionWiseUpdateList .div-row-card');
+    const records = Array.from(cards).map(card => ({
+      division: card.getAttribute('data-div'),
+      nmBoys: toNum(card.querySelector('.div-nm-b').value),
+      nmGirls: toNum(card.querySelector('.div-nm-g').value),
+      nmTotal: toNum(card.querySelector('.div-nm-t').value)
+    }));
+    showLoader('സേവ് ചെയ്യുന്നു...');
+    try {
+      const res = await callApi('updateFinalStrengthBulk', { date: selectedDate, records });
+      alert(res.message);
+      await loadDashboard();
+    } catch (err) { hideLoader(); alert('സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.'); }
   }
 
   function onAdminDateChange() {
-    const selDate = document.getElementById('adminDateSelect').value;
-    const dateDivMap = ((appData && appData.attendanceByDate) || {})[selDate] || {};
-    const dateFinalMap = ((appData && appData.finalByDateDiv) || {})[selDate] || {};
-    renderAdminClass5to8Tables(selDate);
+    if (!appData || !isAdminUser()) return;
+    const selectedDate = document.getElementById('adminDateSelect').value;
+    const dateDivMap = (appData.attendanceByDate || {})[selectedDate] || {};
+    let attB = 0, attG = 0, attT = 0;
+    Object.values(dateDivMap).forEach(r => { attB += toNum(r.boys); attG += toNum(r.girls); attT += toNum(r.total); });
+    setVal('admAttBoys', attB);
+    setVal('admAttGirls', attG);
+    setVal('admAttTotal', attT);
 
-    let sum5to8B = 0, sum5to8G = 0, sumAllB = 0, sumAllG = 0;
-    Object.entries(dateDivMap).forEach(([div, v]) => {
-      sumAllB += toNum(v.boys); sumAllG += toNum(v.girls);
-      if (/^[5678]/.test(String(div).trim())) { sum5to8B += toNum(v.boys); sum5to8G += toNum(v.girls); }
-    });
-    setVal('admAttBoys', sumAllB);
-    setVal('admAttGirls', sumAllG);
-    setVal('admAttTotal', sumAllB + sumAllG);
-
-    const existingFinal = dateFinalMap['ALL'] || null;
-    if (existingFinal) {
-      setVal('admNmBoys', existingFinal.nmBoys);
-      setVal('admNmGirls', existingFinal.nmGirls);
-      setVal('admMilkNumber', existingFinal.milkNumber || '');
-      setVal('admMilkBoys', existingFinal.milkBoys);
-      setVal('admMilkGirls', existingFinal.milkGirls);
-      setVal('admEggNumber', existingFinal.eggNumber || '');
-      setVal('admEggBoys', existingFinal.eggBoys);
-      setVal('admEggGirls', existingFinal.eggGirls);
+    const dateFinalMap = (appData.finalByDateDiv || {})[selectedDate] || {};
+    const fRec = dateFinalMap['ALL'] || null;
+    if (fRec) {
+      setVal('admNmBoys', fRec.nmBoys); setVal('admNmGirls', fRec.nmGirls);
+      setVal('admMilkNumber', fRec.milkNumber || ''); setVal('admMilkBoys', fRec.milkBoys); setVal('admMilkGirls', fRec.milkGirls);
+      setVal('admEggNumber', fRec.eggNumber || ''); setVal('admEggBoys', fRec.eggBoys); setVal('admEggGirls', fRec.eggGirls);
     } else {
-      setVal('admNmBoys', sum5to8B || '');
-      setVal('admNmGirls', sum5to8G || '');
-      setVal('admMilkNumber', '');
-      setVal('admMilkBoys', sum5to8B || '');
-      setVal('admMilkGirls', sum5to8G || '');
-      setVal('admEggNumber', '');
-      setVal('admEggBoys', sum5to8B || '');
-      setVal('admEggGirls', sum5to8G || '');
+      setVal('admNmBoys', attB); setVal('admNmGirls', attG);
+      setVal('admMilkNumber', ''); setVal('admMilkBoys', ''); setVal('admMilkGirls', '');
+      setVal('admEggNumber', ''); setVal('admEggBoys', ''); setVal('admEggGirls', '');
     }
     calcAdminTotals();
+    renderAdminClass5to8Tables(selectedDate);
   }
 
-  async function copyAttendanceToFinalSheet() {
-    const selDate = document.getElementById('adminDateSelect').value;
-    if (!confirm(`${selDate} തീയതിയിലെ Daily_Attendance വിവരങ്ങൾ Final_Strength ഷീറ്റിലേക്ക് കോപ്പി ചെയ്യണോ?`)) return;
-    showLoader('കോപ്പി ചെയ്യുന്നു...');
-    try {
-      const res = await callApi('copyDailyToFinalStrength', { date: selDate, userName: currentUser.name });
-      alert(res.message);
-      if (res.success) await loadDashboard(); else hideLoader();
-    } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
-  }
-
-  function clearAttendanceLimitError() {
-    const alertBox = document.getElementById('limitAlertBox');
-    const bEl = document.getElementById('boysInput');
-    const gEl = document.getElementById('girlsInput');
-    if (alertBox) alertBox.classList.add('hidden');
-    if (bEl) bEl.classList.remove('input-error-border');
-    if (gEl) gEl.classList.remove('input-error-border');
-  }
-
-  function showAttendanceLimitError(boysExceeded, girlsExceeded) {
-    const alertBox = document.getElementById('limitAlertBox');
-    const bEl = document.getElementById('boysInput');
-    const gEl = document.getElementById('girlsInput');
-    const submitBtn = document.getElementById('submitAttendanceBtn');
-    setText('limitAlertText', 'Check your Attendance');
-    if (alertBox) alertBox.classList.remove('hidden');
-    if (bEl) bEl.classList.toggle('input-error-border', !!boysExceeded);
-    if (gEl) gEl.classList.toggle('input-error-border', !!girlsExceeded);
-    if (submitBtn) submitBtn.disabled = true;
-  }
-
-  function onDivisionChange(fromEditBtn = false) {
-    const div = document.getElementById('divisionSelect').value;
-    const strengthObj = ((appData && appData.classStrength) || []).find(c => c.division === div);
-    const submittedMap = (appData && appData.submittedMap) || {};
-    const boysInput = document.getElementById('boysInput'), girlsInput = document.getElementById('girlsInput');
-    const submitBtn = document.getElementById('submitAttendanceBtn');
-
-    clearAttendanceLimitError();
-    if (!fromEditBtn) isEditingExistingEntry = false;
-
-    if (strengthObj) {
-      setText('divMaxInfo', `Noonmeal Strength (${div}): Boys: ${strengthObj.boys} | Girls: ${strengthObj.girls} | Total: ${strengthObj.total}`);
-      setText('maxBoysHint', `(Max: ${strengthObj.boys})`);
-      setText('maxGirlsHint', `(Max: ${strengthObj.girls})`);
-      if (isAdminUser()) {
-        boysInput.setAttribute('max', strengthObj.boys);
-        girlsInput.setAttribute('max', strengthObj.girls);
-      } else {
-        boysInput.removeAttribute('max');
-        girlsInput.removeAttribute('max');
-      }
-    }
-
-    const existing = submittedMap[div];
-    if (existing) {
-      boysInput.value = existing.boys; girlsInput.value = existing.girls;
-      if (!isAdminUser() && isTeacherEditCurrentlyLocked()) {
-        boysInput.readOnly = true; girlsInput.readOnly = true; submitBtn.disabled = true; submitBtn.innerText = 'Editing Not Available (Disabled by admin)';
-      } else {
-        boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Update Attendance';
-      }
-    } else {
-      boysInput.value = ''; girlsInput.value = ''; boysInput.readOnly = false; girlsInput.readOnly = false; submitBtn.disabled = false; submitBtn.innerText = 'Save Attendance';
-    }
-    calcEntryTotal();
-    if (existing) enforceStrengthLimit('both');
-  }
-
-  function enforceStrengthLimit(field) {
-    const div = document.getElementById('divisionSelect').value;
-    const strengthObj = ((appData && appData.classStrength) || []).find(c => c.division === div);
-    const bEl = document.getElementById('boysInput'), gEl = document.getElementById('girlsInput');
-    const submitBtn = document.getElementById('submitAttendanceBtn');
-    const existing = ((appData && appData.submittedMap) || {})[div];
-    const isLocked = !isAdminUser() && existing && isTeacherEditCurrentlyLocked();
-
-    if (bEl.value !== '' && Number(bEl.value) < 0) bEl.value = 0;
-    if (gEl.value !== '' && Number(gEl.value) < 0) gEl.value = 0;
-
-    calcEntryTotal();
-
-    if (!strengthObj) {
-      clearAttendanceLimitError();
-      if (!isLocked) submitBtn.disabled = false;
-      return;
-    }
-
-    const maxB = toNum(strengthObj.boys);
-    const maxG = toNum(strengthObj.girls);
-    const curB = toNum(bEl.value);
-    const curG = toNum(gEl.value);
-
-    const boysOver = bEl.value !== '' && curB > maxB;
-    const girlsOver = gEl.value !== '' && curG > maxG;
-
-    if (!isAdminUser() && (boysOver || girlsOver)) {
-      showAttendanceLimitError(boysOver, girlsOver);
-      return;
-    }
-
-    clearAttendanceLimitError();
-    if (!isLocked) submitBtn.disabled = false;
-  }
-
-  function calcEntryTotal() {
-    setVal('totalEntryDisplay', toNum(document.getElementById('boysInput').value) + toNum(document.getElementById('girlsInput').value));
+  function renderAdminClass5to8Tables(selectedDate) {
+    const container = document.getElementById('adminClass5to8Tables');
+    const dateDivMap = (appData.attendanceByDate || {})[selectedDate] || {};
+    const dateFinalMap = (appData.finalByDateDiv || {})[selectedDate] || {};
+    const sortedCS = [...(appData.classStrength || [])].sort((a, b) => compareClassDivision(a.division, b.division));
+    let html = '';
+    ['5', '6', '7', '8'].forEach(clsNum => {
+      const divs = sortedCS.filter(c => String(c.division).trim().startsWith(clsNum));
+      if (!divs.length) return;
+      let rows = '', sumB = 0, sumG = 0, sumT = 0;
+      divs.forEach(c => {
+        const f = dateFinalMap[c.division], d = dateDivMap[c.division];
+        const b = f ? toNum(f.nmBoys) : (d ? toNum(d.boys) : 0), g = f ? toNum(f.nmGirls) : (d ? toNum(d.girls) : 0), t = b + g;
+        sumB += b; sumG += g; sumT += t;
+        rows += `<tr><td><strong>${c.division}</strong></td><td>${b}</td><td>${g}</td><td><strong>${t}</strong></td></tr>`;
+      });
+      html += `<div class="sub-heading">Class ${clsNum}</div><table><thead><tr><th>Div</th><th>Boys</th><th>Girls</th><th>Total</th></tr></thead><tbody>${rows}<tr style="background:#e2e8f0; font-weight:700;"><td>Total</td><td>${sumB}</td><td>${sumG}</td><td>${sumT}</td></tr></tbody></table>`;
+    });
+    container.innerHTML = html;
   }
 
   function calcAdminTotals() {
@@ -4233,261 +5286,62 @@
     setVal('admEggTotal', toNum(document.getElementById('admEggBoys').value) + toNum(document.getElementById('admEggGirls').value));
   }
 
-  async function submitAttendance() {
-    const div = document.getElementById('divisionSelect').value;
-    const bStr = document.getElementById('boysInput').value;
-    const gStr = document.getElementById('girlsInput').value;
-
-    if (bStr === '' || gStr === '') {
-      alert('ശരിയായ എണ്ണം നൽകുക.');
-      return;
-    }
-
-    const boysVal = Number(bStr);
-    const girlsVal = Number(gStr);
-
-    if (boysVal < 0 || girlsVal < 0 || isNaN(boysVal) || isNaN(girlsVal)) {
-      alert('Check your Attendance');
-      return;
-    }
-
-    const strengthObj = ((appData && appData.classStrength) || []).find(c => c.division === div);
-    if (!isAdminUser() && strengthObj) {
-      const maxB = toNum(strengthObj.boys);
-      const maxG = toNum(strengthObj.girls);
-      const maxT = toNum(strengthObj.total) || (maxB + maxG);
-      if (boysVal > maxB || girlsVal > maxG || (boysVal + girlsVal) > maxT) {
-        showAttendanceLimitError(boysVal > maxB, girlsVal > maxG);
-        alert('Check your Attendance');
-        return;
-      }
-    }
-
-    showLoader('സേവ് ചെയ്യുന്നു...');
+  async function copyAttendanceToFinalSheet() {
+    const selectedDate = document.getElementById('adminDateSelect').value;
+    showLoader('കോപ്പി ചെയ്യുന്നു...');
     try {
-      const res = await callApi('saveAttendance', {
-        date: appData.activeDate, division: div, boys: boysVal, girls: girlsVal,
-        userName: currentUser.name, mobile: currentUser.mobile, isAdmin: isAdminUser()
-      });
+      const res = await callApi('copyAttendanceToFinal', { date: selectedDate });
       alert(res.message);
       await loadDashboard();
     } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
   }
 
   async function submitFinalStrength() {
-    const selDate = document.getElementById('adminDateSelect').value;
+    const selectedDate = document.getElementById('adminDateSelect').value;
     showLoader('സേവ് ചെയ്യുന്നു...');
     try {
-      const res = await callApi('saveFinalStrength', {
-        date: selDate, division: 'ALL',
-        nmBoys: document.getElementById('admNmBoys').value, nmGirls: document.getElementById('admNmGirls').value,
-        milkNumber: document.getElementById('admMilkNumber').value.trim(), milkBoys: document.getElementById('admMilkBoys').value, milkGirls: document.getElementById('admMilkGirls').value,
-        eggNumber: document.getElementById('admEggNumber').value.trim(), eggBoys: document.getElementById('admEggBoys').value, eggGirls: document.getElementById('admEggGirls').value,
-        userName: currentUser.name
+      const res = await callApi('updateFinalStrength', {
+        date: selectedDate,
+        nmBoys: toNum(document.getElementById('admNmBoys').value),
+        nmGirls: toNum(document.getElementById('admNmGirls').value),
+        nmTotal: toNum(document.getElementById('admNmTotal').value),
+        milkNumber: document.getElementById('admMilkNumber').value.trim(),
+        milkBoys: toNum(document.getElementById('admMilkBoys').value),
+        milkGirls: toNum(document.getElementById('admMilkGirls').value),
+        milkTotal: toNum(document.getElementById('admMilkTotal').value),
+        eggNumber: document.getElementById('admEggNumber').value.trim(),
+        eggBoys: toNum(document.getElementById('admEggBoys').value),
+        eggGirls: toNum(document.getElementById('admEggGirls').value),
+        eggTotal: toNum(document.getElementById('admEggTotal').value)
       });
       alert(res.message);
       await loadDashboard();
     } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
   }
 
-  function renderFinalStrengthTableHtml(title, clsInfo, rec, hideZeroMilkEgg = false, savedPresentRec = null, showSavedPresentRow = false) {
-    const hasFinal = !!rec;
-    const nmB = hasFinal ? toNum(rec.nmBoys) : 0;
-    const nmG = hasFinal ? toNum(rec.nmGirls) : 0;
-    const nmT = hasFinal ? (rec.nmTotal !== '' && rec.nmTotal !== undefined ? toNum(rec.nmTotal) : nmB + nmG) : 0;
-
-    const mB = hasFinal ? toNum(rec.milkBoys) : 0;
-    const mG = hasFinal ? toNum(rec.milkGirls) : 0;
-    const mT = hasFinal ? (rec.milkTotal !== '' && rec.milkTotal !== undefined ? toNum(rec.milkTotal) : mB + mG) : 0;
-    const hasMilkInput = hasFinal && (
-      String(rec.milkBoys !== undefined ? rec.milkBoys : '').trim() !== '' ||
-      String(rec.milkGirls !== undefined ? rec.milkGirls : '').trim() !== '' ||
-      String(rec.milkTotal !== undefined ? rec.milkTotal : '').trim() !== ''
-    );
-
-    const eB = hasFinal ? toNum(rec.eggBoys) : 0;
-    const eG = hasFinal ? toNum(rec.eggGirls) : 0;
-    const eT = hasFinal ? (rec.eggTotal !== '' && rec.eggTotal !== undefined ? toNum(rec.eggTotal) : eB + eG) : 0;
-    const hasEggInput = hasFinal && (
-      String(rec.eggBoys !== undefined ? rec.eggBoys : '').trim() !== '' ||
-      String(rec.eggGirls !== undefined ? rec.eggGirls : '').trim() !== '' ||
-      String(rec.eggTotal !== undefined ? rec.eggTotal : '').trim() !== ''
-    );
-
-    const showMilkRow = hasFinal && (!hideZeroMilkEgg || (hasMilkInput && mT > 0));
-    const showEggRow = hasFinal && (!hideZeroMilkEgg || (hasEggInput && eT > 0));
-
-    let savedPresentHtml = '';
-    if (showSavedPresentRow) {
-      if (savedPresentRec) {
-        const spB = toNum(savedPresentRec.boys);
-        const spG = toNum(savedPresentRec.girls);
-        const spT = savedPresentRec.total !== '' && savedPresentRec.total !== undefined ? toNum(savedPresentRec.total) : (spB + spG);
-        savedPresentHtml = `
-          <tr style="background:#eff6ff;">
-            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1d4ed8;">Saved Present</td>
-            <td>-</td>
-            <td>${spB}</td>
-            <td>${spG}</td>
-            <td style="font-weight:700; color:#1d4ed8;">${spT}</td>
-          </tr>`;
-      } else {
-        savedPresentHtml = `
-          <tr style="background:#eff6ff;">
-            <td style="text-align:left; padding-left:8px; font-weight:700; color:#1d4ed8;">Saved Present</td>
-            <td>-</td>
-            <td>-</td>
-            <td>-</td>
-            <td style="font-weight:700; color:#64748b;">-</td>
-          </tr>`;
-      }
-    }
-
-    const noonmealRowHtml = hasFinal
-      ? `<tr style="background:#e8f5e9;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Noonmeal Attendance</td><td>-</td><td>${nmB}</td><td>${nmG}</td><td style="font-weight:700; color:#e65100;">${nmT}</td></tr>`
-      : `<tr style="background:#f8fafc;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#e65100;">Noonmeal Attendance</td><td colspan="4" style="color:#64748b; font-size:0.8rem;">അഡ്മിൻ അപ്ഡേറ്റ് ചെയ്തിട്ടില്ല</td></tr>`;
-
-    return `
-      <table>
-        <thead><tr><th style="text-align:left; padding-left:8px;">${title}</th><th>Number</th><th>Boys</th><th>Girls</th><th>Total</th></tr></thead>
-        <tbody>
-          ${clsInfo ? `<tr><td style="text-align:left; padding-left:8px;">Class Noonmeal Strength</td><td>-</td><td>${clsInfo.boys}</td><td>${clsInfo.girls}</td><td><strong>${clsInfo.total}</strong></td></tr>` : ''}
-          ${savedPresentHtml}
-          ${noonmealRowHtml}
-          ${showMilkRow ? `<tr><td style="text-align:left; padding-left:8px; font-weight:700; color:#0277bd;">Milk Attendance</td><td>${rec.milkNumber || '-'}</td><td>${mB}</td><td>${mG}</td><td style="font-weight:700; color:#0277bd;">${mT}</td></tr>` : ''}
-          ${showEggRow ? `<tr style="background:#fff8e1;"><td style="text-align:left; padding-left:8px; font-weight:700; color:#1b5e20;">Egg Attendance</td><td>${rec.eggNumber || '-'}</td><td>${eB}</td><td>${eG}</td><td style="font-weight:700; color:#1b5e20;">${eT}</td></tr>` : ''}
-        </tbody>
-      </table>`;
-  }
-
-  function renderFinalAttendanceDetails() {
-    const selectedDate = document.getElementById('finalDateSelect').value;
-    const classStrength = (appData && appData.classStrength) || [];
-    const dateFinalMap = ((appData && appData.finalByDateDiv) || {})[selectedDate] || {};
-    const dateDivMap = ((appData && appData.attendanceByDate) || {})[selectedDate] || {};
-
-    if (!isAdminUser()) {
-      document.getElementById('adminDivisionUpdateCard').classList.add('hidden');
-      const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
-      const teacherDiv = getTeacherDefaultDivision(sortedCS);
-      const targetDivs = teacherDiv ? [teacherDiv] : sortedCS.map(c => c.division);
-      setHtml('finalDetailsContainer', targetDivs.map(div => {
-        const rec = dateFinalMap[div] || null;
-        const savedDaily = dateDivMap[div] || null;
-        const clsObj = classStrength.find(c => c.division === div) || null;
-        return renderFinalStrengthTableHtml(
-          `Class ${div} (${selectedDate})`,
-          clsObj,
-          rec,
-          true,
-          savedDaily,
-          true
-        );
-      }).join(''));
-      return;
-    }
-
-    document.getElementById('adminDivisionUpdateCard').classList.remove('hidden');
-    const allRecs = Object.values(dateFinalMap);
-    if (allRecs.length === 0) {
-      setHtml('finalDetailsContainer', '<p style="text-align:center; color:#666; padding:12px;">ഈ തീയതിയിൽ Final_Strength വിവരങ്ങൾ ലഭ്യമല്ല.</p>');
-    } else if (dateFinalMap['ALL']) {
-      setHtml('finalDetailsContainer', renderFinalStrengthTableHtml(`Final Strength Summary (${selectedDate})`, null, dateFinalMap['ALL'], false));
-    } else {
-      const divRecs = allRecs.filter(r => (r.division || 'ALL') !== 'ALL');
-      let tNB = 0, tNG = 0, tMB = 0, tMG = 0, tEB = 0, tEG = 0, mkN = '', egN = '';
-      divRecs.forEach(r => {
-        tNB += toNum(r.nmBoys); tNG += toNum(r.nmGirls); tMB += toNum(r.milkBoys); tMG += toNum(r.milkGirls); tEB += toNum(r.eggBoys); tEG += toNum(r.eggGirls);
-        if (!mkN && r.milkNumber) mkN = r.milkNumber;
-        if (!egN && r.eggNumber) egN = r.eggNumber;
-      });
-      setHtml('finalDetailsContainer', renderFinalStrengthTableHtml(`Total Summary (${selectedDate})`, null, {
-        nmBoys: tNB, nmGirls: tNG, nmTotal: tNB + tNG,
-        milkNumber: mkN, milkBoys: tMB, milkGirls: tMG, milkTotal: tMB + tMG,
-        eggNumber: egN, eggBoys: tEB, eggGirls: tEG, eggTotal: tEB + tEG
-      }, false));
-    }
-
-    const sortedCS = [...classStrength].sort((a, b) => compareClassDivision(a.division, b.division));
-    let divHtml = '', sumB = 0, sumG = 0;
-    sortedCS.forEach(cls => {
-      const fe = dateFinalMap[cls.division], de = dateDivMap[cls.division], src = fe || de;
-      const bV = src ? (fe ? fe.nmBoys : de.boys) : '', gV = src ? (fe ? fe.nmGirls : de.girls) : '', tV = src ? (fe ? fe.nmTotal : de.total) : 0;
-      if (src) { sumB += toNum(bV); sumG += toNum(gV); }
-      divHtml += `
-        <div class="div-row-card" data-division="${cls.division}" data-max-boys="${cls.boys}" data-max-girls="${cls.girls}">
-          <div class="div-row-header"><span>Class ${cls.division}</span><span>${fe ? '✅ Final Saved' : (de ? '📝 Daily Entered' : '⏳ Pending')}</span></div>
-          <div class="grid-4">
-            <div><label>NM Boys</label><input type="number" class="bulk-boys" value="${bV}" oninput="recalcDivisionRow(this)"></div>
-            <div><label>NM Girls</label><input type="number" class="bulk-girls" value="${gV}" oninput="recalcDivisionRow(this)"></div>
-            <div><label>Total</label><input type="number" class="bulk-total" readonly value="${tV}"></div>
-            <div><button type="button" class="btn btn-sm" onclick="submitSingleDivisionToFinalStrength(this)">Update</button></div>
-          </div>
-        </div>`;
-    });
-    divHtml += `<div class="stat-box" style="display:flex; justify-content:space-around;"><div><span>Boys</span><strong id="bulkSumBoys">${sumB}</strong></div><div><span>Girls</span><strong id="bulkSumGirls">${sumG}</strong></div><div><span>Total</span><strong id="bulkSumTotal">${sumB + sumG}</strong></div></div>`;
-    setHtml('divisionWiseUpdateList', divHtml);
-  }
-
-  function recalcDivisionRow(el) {
-    const card = el.closest('.div-row-card');
-    const b = toNum(card.querySelector('.bulk-boys').value), g = toNum(card.querySelector('.bulk-girls').value);
-    card.querySelector('.bulk-total').value = b + g;
-    let tb = 0, tg = 0;
-    document.querySelectorAll('.div-row-card').forEach(c => { tb += toNum(c.querySelector('.bulk-boys').value); tg += toNum(c.querySelector('.bulk-girls').value); });
-    setText('bulkSumBoys', tb); setText('bulkSumGirls', tg); setText('bulkSumTotal', tb + tg);
-  }
-
-  async function submitSingleDivisionToFinalStrength(btn) {
-    const card = btn.closest('.div-row-card');
-    showLoader('അപ്ഡേറ്റ് ചെയ്യുന്നു...');
-    try {
-      const res = await callApi('saveDivisionNoonmealFinal', {
-        date: document.getElementById('finalDateSelect').value,
-        division: card.getAttribute('data-division'),
-        nmBoys: toNum(card.querySelector('.bulk-boys').value),
-        nmGirls: toNum(card.querySelector('.bulk-girls').value),
-        userName: currentUser.name
-      });
-      alert(res.message);
-      await loadDashboard();
-    } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
-  }
-
-  async function submitBulkDivisionsToFinalStrength() {
-    const entries = Array.from(document.querySelectorAll('.div-row-card')).map(c => {
-      const b = c.querySelector('.bulk-boys').value, g = c.querySelector('.bulk-girls').value;
-      return { division: c.getAttribute('data-division'), nmBoys: toNum(b), nmGirls: toNum(g), hasValue: (b !== '' || g !== '') };
-    });
-    showLoader('സേവ് ചെയ്യുന്നു...');
-    try {
-      const res = await callApi('saveBulkDivisionNoonmealFinal', { date: document.getElementById('finalDateSelect').value, entries, userName: currentUser.name });
-      alert(res.message);
-      await loadDashboard();
-    } catch (err) { hideLoader(); alert('പിശക് സംഭവിച്ചു.'); }
-  }
-
-  function showView(viewId, btn) {
-    ['entryView', 'finalAttendanceView', 'classStrengthView', 'adminUpdateView', 'monthlyAttendanceView', 'expenditureView', 'actualExpenseView', 'yearlyAbstractView']
+  function showView(viewId, btnEl) {
+    ['entryView', 'finalAttendanceView', 'classStrengthView', 'studentsView', 'adminUpdateView', 'monthlyAttendanceView', 'expenditureView', 'actualExpenseView', 'yearlyAbstractView']
       .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
     const target = document.getElementById(viewId);
     if (target) target.classList.remove('hidden');
     document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    if (viewId === 'finalAttendanceView') renderFinalAttendanceDetails();
+    if (btnEl) btnEl.classList.add('active');
     if (viewId === 'monthlyAttendanceView') renderMonthlyAttendance();
     if (viewId === 'expenditureView') renderExpenseTable('expenditure');
     if (viewId === 'actualExpenseView') renderExpenseTable('actual');
+    if (viewId === 'studentsView') renderStudentsPage();
     if (viewId === 'yearlyAbstractView') {
-      syncCreditManualInputsForMonth(document.getElementById('absMonthSelect').value);
       renderMonthlyCreditAbstract();
       renderFinancialYearAbstractTable();
     }
   }
 
-  window.addEventListener('DOMContentLoaded', async () => {
-    const saved = getSavedUserSession();
-    if (saved) { applyLoggedInUI(saved); await loadDashboard(); }
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedUser = getSavedUserSession();
+    if (savedUser) {
+      applyLoggedInUI(savedUser);
+      loadDashboard();
+    }
   });
 </script>
 </body>
