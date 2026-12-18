@@ -2810,11 +2810,11 @@ function toggleAbstractRowUpdated(fy, rowKey) {
 }
 
 function getMonthAutoTotals(ym) {
-  const expEntries = getSortedMonthExpenseEntries('expenditure', ym);
+  const creditData = getMonthlyCreditAbstractData(ym);
+  const expTotal = toNum(creditData.totalAll);
   const actEntries = getSortedMonthExpenseEntries('actual', ym);
-  const expTotal = expEntries.reduce((sum, x) => sum + toNum(x.amount), 0);
   const actTotal = actEntries.reduce((sum, x) => sum + toNum(x.amount), 0);
-  return { expTotal, actTotal, hasData: expEntries.length > 0 || actEntries.length > 0 };
+  return { expTotal, actTotal, hasData: expTotal > 0 || actEntries.length > 0 };
 }
 
 function populateManualMonthSelector(fy) {
